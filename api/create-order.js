@@ -95,7 +95,8 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       orderId,
       totalAmount,
-      paymentSessionId: cfData.payment_session_id
+      paymentSessionId: cfData.payment_session_id,
+      cashfreeMode: process.env.CASHFREE_ENV === "production" ? "production" : "sandbox"
     });
   } catch (err) {
     const code = err.message === "UNAUTHORIZED" ? 401 : 500;

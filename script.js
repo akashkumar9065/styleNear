@@ -597,12 +597,51 @@
             <label class="field">Payment Method<select id="chkPay"><option>Cashfree UPI (GPay / PhonePe / Paytm)</option><option>Cashfree Card / NetBanking</option><option>Cash on Delivery (COD)</option></select></label>
             <button class="btn wide" type="submit">🔒 Pay &amp; Place Order (${total}) →</button>
           </form>`);
-        $("#checkoutForm", modal).addEventListener("submit", (ev) => {
+        $("#checkoutForm", modal).addEventListener("submit", async (ev) => {
           ev.preventDefault();
+          const btn = $("button[type=submit]", modal);
+          btn.disabled = true;
+          btn.textContent = "Processing...";
+
+          const payVal = $("#chkPay", modal).value;
+          const payMode = payVal.includes("COD") ? "COD" : "CASHFREE";
+          const addr = $("#chkAddr", modal).value;
+
+          // Try live Vercel + Cashfree backend when logged in with Firebase
+          const token = window.SN_FB ? await window.SN_FB.getIdToken() : null;
+          if (token && location.protocol.startsWith("http")) {
+            try {
+              const resp = await fetch("/api/create-order", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify({
+                  items: cart.map((c) => ({ productId: c.id || 1, qty: c.q, size: "M" })),
+                  couponCode: appliedCoupon?.code || "",
+                  address: addr,
+                  paymentMethod: payMode
+                })
+              });
+              const data = await resp.json();
+              if (resp.ok && data.paymentSessionId && window.Cashfree) {
+                closeModal();
+                const cf = window.Cashfree({ mode: data.cashfreeMode || "sandbox" });
+                cf.checkout({ paymentSessionId: data.paymentSessionId, redirectTarget: "_self" });
+                return;
+              }
+              if (resp.ok && payMode === "COD") {
+                setCart(getCart().filter((i) => i.checked === false));
+                closeModal();
+                toast(`COD Order ${data.orderId} confirmed! ✓`);
+                setTimeout(() => { location.href = `track.html?order_id=${data.orderId}`; }, 900);
+                return;
+              }
+            } catch {}
+          }
+
+          // Local / Demo fallback
           const store = getStore();
           const newId = "#SN" + Math.floor(100000 + Math.random() * 900000);
           const amt = Number(total.replace(/[^0-9]/g, ""));
-          const payMode = $("#chkPay", modal).value.includes("COD") ? "COD" : "Cashfree Paid";
           store.orders.unshift({
             id: newId,
             customer: "Rohit Kumar",
@@ -612,11 +651,10 @@
             stClass: "preparing",
             rider: "Unassigned",
             amount: amt,
-            payment: payMode,
+            payment: payMode === "COD" ? "COD" : "Cashfree Paid",
             returnReq: null,
             items: cart.map((c) => ({ name: c.n, meta: c.meta, price: c.p, img: c.img }))
           });
-          // Deduct stock if product id matches
           cart.forEach((c) => {
             const p = store.products.find((x) => x.id === c.id || x.name === c.n);
             if (p) p.stock = Math.max(0, p.stock - c.q);
@@ -624,7 +662,7 @@
           saveStore(store);
           setCart(getCart().filter((i) => i.checked === false));
           closeModal();
-          toast(`Order ${newId} confirmed! Confirmation email queued ✓`);
+          toast(`Order ${newId} placed! ✓`);
           setTimeout(() => { location.href = "track.html"; }, 900);
         });
       }
@@ -856,9 +894,20 @@
       };
       store.tickets.unshift(tkt);
       saveStore(store);
-      if (window.SN_FB) { try { await window.SN_FB.submitContactTicket(tkt); } catch {} }
+      let emailSent = false;
+      if (location.protocol.startsWith("http")) {
+        try {
+          const r = await fetch("/api/contact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: tkt.name, email: tkt.email, phone: tkt.phone, message: tkt.message })
+          });
+          emailSent = r.ok;
+        } catch {}
+      }
+      if (!emailSent && window.SN_FB) { try { await window.SN_FB.submitContactTicket(tkt); } catch {} }
       e.target.reset();
-      toast("Support ticket saved to Firestore ✓");
+      toast(emailSent ? "Message sent & confirmation email delivered ✓" : "Support ticket saved ✓");
     });
     $("#openGmapBtn")?.addEventListener("click", () => {
       openModal(`<h3>StyleNear Hub — Mangaluru</h3><p class="muted">2nd Floor, StyleNear Hub, MG Road, Mangaluru - 575001</p><img src="images/pages/cmap.jpg" style="width:100%;border-radius:.8rem;margin-top:.8rem">`);
