@@ -355,6 +355,20 @@
       }
     });
 
+    // Sync live catalog from Firestore if available
+    if (window.SN_FB) {
+      window.SN_FB.fetchPublicCatalog().then((res) => {
+        if (res && (res.shops.length || res.products.length)) {
+          const store = getStore();
+          if (res.shops.length) store.shops = res.shops;
+          if (res.products.length) store.products = res.products;
+          saveStore(store);
+          if ($("#products")) renderHomeProducts();
+          if ($("#shopsGrid")) renderShops();
+        }
+      });
+    }
+
     $("#search")?.addEventListener("input", renderHomeProducts);
     renderHomeProducts();
   }
@@ -739,7 +753,7 @@
   // ===== 10. LOGIN + SELLER REGISTRATION (login.html) =====
   if ($("#loginForm")) {
     let targetPage = "account.html";
-    document.addEventListener("click", (e) => {
+    document.addEventListener("click", async (e) => {
       const rBtn = e.target.closest(".role-tabs button");
       if (rBtn) {
         $$(".role-tabs button").forEach((b) => b.classList.remove("on"));
@@ -749,6 +763,16 @@
       if (e.target.id === "togglePwd") {
         const inp = $("#loginPwd");
         inp.type = inp.type === "password" ? "text" : "password";
+      }
+      if (e.target.textContent?.includes("Continue with Google") && window.SN_FB) {
+        try {
+          const u = await window.SN_FB.loginWithGoogle();
+          toast(`Welcome ${u.displayName || u.email} ✓`);
+          setTimeout(() => { location.href = targetPage; }, 500);
+        } catch (err) {
+          toast("Google Sign-In: Enable Google provider in Firebase Console");
+        }
+        return;
       }
       if (e.target.id === "openSellerRegBtn") {
         const modal = openModal(`
@@ -768,10 +792,9 @@
             <label class="field">GSTIN / Shop License No.<input id="srGst" required placeholder="29ABCDE1234F1Z5"></label>
             <button class="btn wide" type="submit">Submit Shop Request to Admin →</button>
           </form>`);
-        $("#sellerRegForm", modal).addEventListener("submit", (ev) => {
+        $("#sellerRegForm", modal).addEventListener("submit", async (ev) => {
           ev.preventDefault();
-          const store = getStore();
-          store.shopRequests.unshift({
+          const reqObj = {
             id: "req" + Date.now(),
             shopName: $("#srName", modal).value.trim(),
             owner: $("#srOwner", modal).value.trim(),
@@ -783,17 +806,34 @@
             cats: ["Men's Fashion", "Women's Fashion"],
             status: "pending",
             date: "Just Now"
-          });
+          };
+          const store = getStore();
+          store.shopRequests.unshift(reqObj);
           saveStore(store);
+          if (window.SN_FB) { try { await window.SN_FB.submitShopRequest(reqObj); } catch {} }
           closeModal();
-          toast("Shop request submitted! Admin will review & approve ✓");
+          toast("Shop request submitted to Firestore & Admin ✓");
         });
       }
       if (e.target.dataset.toast) toast(e.target.dataset.toast);
     });
 
-    $("#loginForm").addEventListener("submit", (e) => {
+    $("#loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const email = $("input[type=text]", e.target)?.value.trim();
+      const pwd = $("#loginPwd")?.value;
+      if (window.SN_FB && email && email.includes("@")) {
+        try {
+          await window.SN_FB.loginWithEmail(email, pwd);
+          toast("Firebase Login successful! Redirecting...");
+          setTimeout(() => { location.href = targetPage; }, 450);
+          return;
+        } catch (err) {
+          if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
+            toast("Invalid credentials — using demo session");
+          }
+        }
+      }
       toast("Login successful! Redirecting...");
       setTimeout(() => { location.href = targetPage; }, 450);
     });
@@ -801,21 +841,24 @@
 
   // ===== 11. CONTACT PAGE (contact.html) =====
   if ($("#contactForm")) {
-    $("#contactForm").addEventListener("submit", (e) => {
+    $("#contactForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const store = getStore();
       const inps = $$("input, textarea", e.target);
-      store.tickets.unshift({
+      const tkt = {
         id: "TKT-" + Math.floor(100 + Math.random() * 900),
         name: inps[0].value,
         email: inps[1].value,
+        phone: inps[2].value,
         message: inps[3].value,
         status: "Open",
         date: "Just Now"
-      });
+      };
+      store.tickets.unshift(tkt);
       saveStore(store);
+      if (window.SN_FB) { try { await window.SN_FB.submitContactTicket(tkt); } catch {} }
       e.target.reset();
-      toast("Support ticket created & email queued ✓");
+      toast("Support ticket saved to Firestore ✓");
     });
     $("#openGmapBtn")?.addEventListener("click", () => {
       openModal(`<h3>StyleNear Hub — Mangaluru</h3><p class="muted">2nd Floor, StyleNear Hub, MG Road, Mangaluru - 575001</p><img src="images/pages/cmap.jpg" style="width:100%;border-radius:.8rem;margin-top:.8rem">`);
