@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Account - StyleNear</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-hanger" viewBox="0 0 72 52"><path d="M28 12a8 8 0 1 1 11 7.4c-2 .9-3 2-3 4.6V27M36 27 6 42c-4 2-3 6 1 6h58c4 0 5-4 1-6L36 27Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1a9 9 0 0 0-9 9c0 6.5 9 13 9 13s9-6.5 9-13a9 9 0 0 0-9-9Zm0 12.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15Zm5.5 13 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21S3 14.8 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 14.8 12 21 12 21Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M2 3h3l2.5 12h11L21 7H6M9 20h.01M17 20h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="header">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+  <a class="logo" href="index.html">
+    <svg><use href="#i-hanger"/></svg>
+    <span><b>StyleNear</b><small>Shop Local. Get More.</small></span>
+  </a>
+  <label class="location">
+    <svg class="pin"><use href="#i-pin"/></svg>
+    <select aria-label="City"><option>Mangaluru</option></select>
+    <svg class="chev"><use href="#i-down"/></svg>
+  </label>
+  <label class="search">
+    <svg><use href="#i-search"/></svg>
+    <input id="search" type="search" placeholder="Search for products, shops...">
+  </label>
+  <nav class="nav" id="nav">
+    <a href="index.html">Home</a>
+    <a href="shops.html">Shops</a>
+    <a href="index.html#categories">Categories <svg><use href="#i-down"/></svg></a>
+    <a href="index.html#offers">Offers <svg><use href="#i-down"/></svg></a>
+    <a href="track.html">Track Order</a>
+  </nav>
+  <div class="actions">
+    <button class="icon-btn" aria-label="Wishlist" onclick="location.href='account.html'"><svg class="outline"><use href="#i-heart"/></svg><em id="wishCount" hidden>0</em></button>
+    <button class="icon-btn" aria-label="Cart" onclick="location.href='cart.html'"><svg><use href="#i-cart"/></svg><em id="cartCount">3</em></button>
+    <button class="btn account-pill" onclick="location.href='account.html'"><img class="nav-avatar" src="images/pages/avatar.jpg" alt=""><span>My Account</span><svg class="chev"><use href="#i-down"/></svg></button>
+  </div>
+</header>
+
+<div class="dash-layout">
+  <aside class="dash-side" id="accSidebar">
+    <div class="side-brand">
+      <h2>My Account</h2>
+      <p>Manage your profile &amp; orders</p>
+    </div>
+    <button class="side-link on" data-acc-tab="overview">🏠 Profile Overview</button>
+    <button class="side-link" data-acc-tab="orders"><span>📦 My Orders</span><span class="side-badge">3</span></button>
+    <button class="side-link" data-acc-tab="addresses">📍 Addresses</button>
+    <button class="side-link" data-acc-tab="wishlist">💚 Wishlist</button>
+    <button class="side-link" data-acc-tab="wallet">👛 Wallet &amp; Payments</button>
+    <button class="side-link" data-acc-tab="returns">🔄 Returns &amp; Refunds</button>
+    <button class="side-link" data-acc-tab="settings">⚙ Settings</button>
+    <a href="contact.html">🎧 Help &amp; Support</a>
+    <a href="login.html" style="border:1px solid rgba(255,255,255,.25);margin-top:.5rem">🚪 Logout</a>
+
+    <div class="side-promo">
+      <h4>👑 StyleNear Premium</h4>
+      <p>Get exclusive offers and faster delivery!</p>
+      <a class="btn sm line wide" href="shops.html">Upgrade Now →</a>
+    </div>
+  </aside>
+
+  <main class="dash-main">
+    <section class="page-hero soft">
+      <div style="display:flex;align-items:center;gap:1.2rem;position:relative;z-index:2">
+        <img src="images/pages/avatar.jpg" alt="Rohit Kumar" style="width:6.2rem;height:6.2rem;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:var(--shadow)">
+        <div>
+          <h1>Rohit Kumar <span style="color:var(--purple);font-size:1.3rem">✔</span></h1>
+          <p>+91 98765 43210</p>
+          <div style="display:flex;align-items:center;gap:.65rem;margin-top:.4rem;flex-wrap:wrap">
+            <span class="pill purple">👤 Customer</span>
+            <span class="muted">Member Since: Apr 2025</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-script" style="color:var(--purple)">Shop Smart,<br>Live Stylish!</div>
+      <img class="hero-bg" src="images/pages/bags.jpg" alt="Shopping Bags">
+    </section>
+
+    <div class="grid g4" style="margin-bottom:1.1rem">
+      <div class="kpi-card"><div class="kpi-icon" style="background:#eee5ff">🛒</div><div><span class="muted">Total Orders</span><b id="accOrdersVal">12</b></div></div>
+      <div class="kpi-card"><div class="kpi-icon" style="background:#dcf7e8">💚</div><div><span class="muted">Wishlist Items</span><b id="accWishVal">8</b></div></div>
+      <div class="kpi-card"><div class="kpi-icon" style="background:#ffead8">👛</div><div><span class="muted">Wallet Balance</span><b id="accWalletVal">₹250</b></div></div>
+      <div class="kpi-card"><div class="kpi-icon" style="background:#f3ecff">⭐</div><div><span class="muted">Rating</span><b>4.6 ⭐</b></div></div>
+    </div>
+
+    <div class="grid side-r" style="margin-bottom:1.1rem">
+      <section class="box">
+        <div class="box-head">
+          <h3>🛍 Recent Orders</h3>
+          <a href="track.html" style="color:var(--purple);font-weight:700;font-size:.86rem">View All →</a>
+        </div>
+        <div id="accOrdersList"></div>
+      </section>
+
+      <section class="box">
+        <div class="box-head">
+          <h3>📍 My Addresses</h3>
+          <span class="muted" style="color:var(--purple);font-weight:700">Manage Addresses →</span>
+        </div>
+        <div id="accAddrList"></div>
+        <button class="btn line wide" id="addAddrBtn">+ Add New Address</button>
+      </section>
+    </div>
+
+    <div class="grid g3">
+      <section class="box">
+        <div class="box-head"><h3>👛 My Wallet</h3><span style="color:var(--purple);font-weight:700;font-size:.84rem">View Details →</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.8rem">
+          <div><b id="accWalletBig" style="font-size:1.6rem">₹250</b><div class="muted">Available Balance</div></div>
+          <button class="btn sm" id="addMoneyBtn">Add Money</button>
+        </div>
+        <div class="summary-row" style="border-top:1px solid var(--line);font-size:.82rem"><span>↑ Added via UPI</span><b style="color:var(--green)">+ ₹500</b></div>
+        <div class="summary-row" style="font-size:.82rem"><span>↓ Order #SN123456</span><b>− ₹1,499</b></div>
+      </section>
+
+      <section class="box">
+        <div class="box-head"><h3>⚡ Quick Links</h3></div>
+        <div class="grid g2" style="gap:.65rem">
+          <a class="box" href="index.html#trending" style="padding:.8rem;text-align:center;font-weight:700;font-size:.84rem">💜 Wishlist</a>
+          <a class="box" href="track.html" style="padding:.8rem;text-align:center;font-weight:700;font-size:.84rem">🔄 Returns &amp; Refunds</a>
+          <a class="box" href="contact.html" style="padding:.8rem;text-align:center;font-weight:700;font-size:.84rem">🎧 Help &amp; Support</a>
+          <a class="box" href="login.html" style="padding:.8rem;text-align:center;font-weight:700;font-size:.84rem">⚙ Settings</a>
+        </div>
+      </section>
+
+      <section class="box" style="background:linear-gradient(125deg,#5a17d6,#8a4df9);color:#fff;display:flex;flex-direction:column;justify-content:space-between">
+        <div>
+          <span class="pill" style="background:rgba(255,255,255,.2);color:#fff">👑 StyleNear Premium</span>
+          <h3 style="margin:.6rem 0 .25rem;color:#fff">Enjoy priority support, exclusive deals and more!</h3>
+        </div>
+        <a class="btn gold sm" href="shops.html" style="align-self:flex-start;margin-top:.8rem">Go Premium →</a>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>

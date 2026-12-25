@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact Us - StyleNear</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-hanger" viewBox="0 0 72 52"><path d="M28 12a8 8 0 1 1 11 7.4c-2 .9-3 2-3 4.6V27M36 27 6 42c-4 2-3 6 1 6h58c4 0 5-4 1-6L36 27Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1a9 9 0 0 0-9 9c0 6.5 9 13 9 13s9-6.5 9-13a9 9 0 0 0-9-9Zm0 12.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15Zm5.5 13 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21S3 14.8 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 14.8 12 21 12 21Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M2 3h3l2.5 12h11L21 7H6M9 20h.01M17 20h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="header">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+  <a class="logo" href="index.html">
+    <svg><use href="#i-hanger"/></svg>
+    <span><b>StyleNear</b><small>Shop Local. Get More.</small></span>
+  </a>
+  <label class="location">
+    <svg class="pin"><use href="#i-pin"/></svg>
+    <select aria-label="City"><option>Mangaluru</option></select>
+    <svg class="chev"><use href="#i-down"/></svg>
+  </label>
+  <label class="search">
+    <svg><use href="#i-search"/></svg>
+    <input id="search" type="search" placeholder="Search for products, shops...">
+  </label>
+  <nav class="nav" id="nav">
+    <a href="index.html">Home</a>
+    <a href="shops.html">Shops</a>
+    <a href="index.html#categories">Categories <svg><use href="#i-down"/></svg></a>
+    <a href="index.html#offers">Offers <svg><use href="#i-down"/></svg></a>
+    <a href="track.html">Track Order</a>
+  </nav>
+  <div class="actions">
+    <button class="icon-btn" aria-label="Wishlist" onclick="location.href='account.html'"><svg class="outline"><use href="#i-heart"/></svg><em id="wishCount" hidden>0</em></button>
+    <button class="icon-btn" aria-label="Cart" onclick="location.href='cart.html'"><svg><use href="#i-cart"/></svg><em id="cartCount">3</em></button>
+    <button class="btn account-pill" onclick="location.href='account.html'"><img class="nav-avatar" src="images/pages/avatar.jpg" alt=""><span>My Account</span><svg class="chev"><use href="#i-down"/></svg></button>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <section class="page-hero">
+    <div class="hero-copy">
+      <h1>Contact Us</h1>
+      <p>We're here to help you — anytime, anywhere!</p>
+    </div>
+    <div class="hero-script">Let's Talk!</div>
+    <img class="hero-bg" src="images/pages/contact-hero.jpg" alt="Customer Support">
+  </section>
+
+  <div class="grid side-r">
+    <div>
+      <div class="grid g4" style="margin-bottom:1.1rem">
+        <div class="kpi-card"><div class="kpi-icon" style="background:var(--purple);color:#fff;border-radius:50%">🎧</div><div><span class="muted">Customer Support</span><b style="font-size:.95rem">+91 98765 43210</b><div class="muted" style="font-size:.74rem">Mon–Sun | 9 AM – 10 PM</div></div></div>
+        <div class="kpi-card"><div class="kpi-icon" style="background:var(--orange);color:#fff;border-radius:50%">✉</div><div><span class="muted">Email Us</span><b style="font-size:.9rem">support@stylenear.com</b><div class="muted" style="font-size:.74rem">Reply within 24 hours</div></div></div>
+        <div class="kpi-card"><div class="kpi-icon" style="background:var(--purple);color:#fff;border-radius:50%">📍</div><div><span class="muted">Our Address</span><b style="font-size:.88rem">2nd Floor, StyleNear Hub</b><div class="muted" style="font-size:.74rem">MG Road, Mangaluru - 575001</div></div></div>
+        <div class="kpi-card"><div class="kpi-icon" style="background:var(--orange);color:#fff;border-radius:50%">🏬</div><div><span class="muted">Visit Our Office</span><b style="font-size:.95rem">Mon – Fri</b><div class="muted" style="font-size:.74rem">10 AM – 6 PM</div></div></div>
+      </div>
+
+      <div class="map-wrap">
+        <img src="images/pages/cmap.jpg" alt="StyleNear Hub Mangaluru Map">
+        <span class="pill purple map-chip live">📍 Our Location</span>
+        <div class="map-chip" style="top:42%;left:36%;display:flex;align-items:center;gap:.5rem">
+          <span class="pill purple">StyleNear Hub · Mangaluru</span>
+        </div>
+        <button class="btn sm line map-chip" id="openGmapBtn" style="bottom:.8rem;left:.8rem">📍 View on Google Maps →</button>
+      </div>
+    </div>
+
+    <section class="box">
+      <div class="box-head"><h3>📨 Send Us a Message</h3></div>
+      <p class="muted" style="margin-bottom:.9rem">Fill the form below and we'll get back to you soon.</p>
+      <form id="contactForm">
+        <label class="field">Your Name *<input required placeholder="Rohit Kumar"></label>
+        <div class="grid g2" style="gap:.7rem">
+          <label class="field">Email Address *<input type="email" required placeholder="rohit@email.com"></label>
+          <label class="field">Phone Number *<input type="tel" required placeholder="+91 98765 43210"></label>
+        </div>
+        <label class="field">Your Message *<textarea rows="4" required placeholder="How can we help you?"></textarea></label>
+        <button class="btn wide" type="submit">📨 Send Message →</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="trust-strip">
+    <div><b>🛡 Secure &amp; Trusted</b><div class="muted">Your data is safe with us</div></div>
+    <div><b>⚡ Quick Support</b><div class="muted">Get help fast</div></div>
+    <div><b>🤝 Always Here</b><div class="muted">For your better shopping experience</div></div>
+    <div class="social-pill">
+      <span>Follow Us On</span>
+      <a href="#fb" aria-label="Facebook">f</a>
+      <a href="#ig" aria-label="Instagram">ig</a>
+      <a href="#yt" aria-label="YouTube">▶</a>
+      <a href="#x" aria-label="X">𝕏</a>
+      <a href="#in" aria-label="LinkedIn">in</a>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Control Center - StyleNear</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-hanger" viewBox="0 0 72 52"><path d="M28 12a8 8 0 1 1 11 7.4c-2 .9-3 2-3 4.6V27M36 27 6 42c-4 2-3 6 1 6h58c4 0 5-4 1-6L36 27Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15Zm5.5 13 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="dash-layout full-h">
+  <aside class="dash-side">
+    <a class="side-brand" href="index.html" style="display:flex;align-items:center;gap:.55rem">
+      <svg style="width:2.5rem;height:2rem;color:#fff"><use href="#i-hanger"/></svg>
+      <div><h2>StyleNear</h2><p>Admin Control Center</p></div>
+    </a>
+    <button class="side-link on" data-adm-tab="dashboard">🏠 Dashboard</button>
+    <button class="side-link" data-adm-tab="requests"><span>📝 Shop Requests</span><span class="side-badge" id="admReqBadge">2</span></button>
+    <button class="side-link" data-adm-tab="shops">🏬 All Shops Control</button>
+    <button class="side-link" data-adm-tab="cloths"><span>👕 Cloths / Products</span><span class="side-badge" id="admClothBadge">1</span></button>
+    <button class="side-link" data-adm-tab="orders"><span>🛒 Orders &amp; Riders</span><span class="side-badge" id="admOrdBadge">3</span></button>
+    <button class="side-link" data-adm-tab="coupons">🏷 Coupons &amp; Commission</button>
+    <button class="side-link" data-adm-tab="customers">🛡 Fraud &amp; Support</button>
+    <a href="index.html">🌐 View Live Store</a>
+
+    <div class="side-promo">
+      <h4>👑 StyleNear Admin</h4>
+      <p>Full governance over sellers, cloths, orders &amp; payouts.</p>
+      <a class="btn sm line wide" href="login.html">Logout →</a>
+    </div>
+  </aside>
+
+  <div>
+    <header class="dash-topbar">
+      <label class="search" style="width:26rem">
+        <svg><use href="#i-search"/></svg>
+        <input type="search" placeholder="Search sellers, cloths, orders...">
+      </label>
+      <div style="display:flex;align-items:center;gap:1rem">
+        <button class="btn sm line" data-adm-tab="requests">🔔 Seller Requests</button>
+        <a class="btn sm line" href="login.html"><img class="nav-avatar" src="images/pages/avatar.jpg" alt=""> Super Admin ▾</a>
+      </div>
+    </header>
+
+    <main class="dash-main" id="adminWorkspace"></main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>

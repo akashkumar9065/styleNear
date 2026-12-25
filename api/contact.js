@@ -1,0 +1,36 @@
+const { db, setCors, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
+
+module.exports = async (req, res) => {
+  if (setCors(req, res)) return;
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  try {
+    const { name = "", email = "", phone = "", message = "" } = req.body || {};
+    if (!name.trim() || !email.trim() || !message.trim()) {
+      return res.status(400).json({ error: "All fields are required" });
+    }
+
+    const ticket = {
+      name: escapeHtml(name.slice(0, 80)),
+      email: escapeHtml(email.slice(0, 120)),
+      phone: escapeHtml(phone.slice(0, 20)),
+      message: escapeHtml(message.slice(0, 1000)),
+      status: "Open",
+      createdAt: new Date().toISOString()
+    };
+
+    await db.collection("tickets").add(ticket);
+
+    if (process.env.GMAIL_USER) {
+      await sendEmail({
+        to: process.env.GMAIL_USER,
+        subject: `StyleNear Support Ticket from ${ticket.name}`,
+        html: `<p><b>Name:</b> ${ticket.name}</p><p><b>Email:</b> ${ticket.email}</p><p><b>Phone:</b> ${ticket.phone}</p><p><b>Message:</b> ${ticket.message}</p>`
+      });
+    }
+
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};

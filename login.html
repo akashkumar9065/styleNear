@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login - StyleNear</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="login-shell">
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-hanger" viewBox="0 0 72 52"><path d="M28 12a8 8 0 1 1 11 7.4c-2 .9-3 2-3 4.6V27M36 27 6 42c-4 2-3 6 1 6h58c4 0 5-4 1-6L36 27Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="login-top">
+  <a class="logo" href="index.html">
+    <svg><use href="#i-hanger"/></svg>
+    <span><b>StyleNear</b><small>Shop Local. Get More.</small></span>
+  </a>
+  <nav>
+    <a href="index.html">🏠 Home</a>
+    <a href="about.html">About</a>
+    <a href="shops.html">Features</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <a href="contact.html" style="font-weight:700;font-size:.9rem">🎧 Need Help?</a>
+</header>
+
+<main class="login-grid">
+  <section class="login-showcase">
+    <div class="login-hero-row">
+      <div>
+        <h2 style="font-size:1.85rem;font-weight:800">Welcome Back to</h2>
+        <h1 style="font-size:clamp(2.4rem,4.5vw,3.6rem);font-weight:900;color:var(--dark);line-height:1">StyleNear</h1>
+        <h3 style="font-size:1.25rem;margin:.6rem 0">Your Fashion. Our Priority.</h3>
+        <p class="muted" style="font-size:.95rem;margin-bottom:1rem">Shop Online or from Nearby Stores and enjoy the best fashion experience.</p>
+        <div style="display:flex;gap:.55rem;flex-wrap:wrap;margin-bottom:1.2rem">
+          <span class="pill soft">⚡ Fast Delivery</span>
+          <span class="pill green">🛡 Secure &amp; Safe</span>
+          <span class="pill soft">📍 Shop Nearby</span>
+        </div>
+      </div>
+      <img src="images/pages/login-girl.jpg" alt="StyleNear Fashion Model">
+    </div>
+
+    <div class="grid g2" style="margin-top:1rem">
+      <div class="box" style="background:linear-gradient(120deg,#f5eeff,#e8d9ff)">
+        <span class="pill purple">🌐 Online Shopping</span>
+        <p class="muted" style="margin:.5rem 0">Explore warehouse products &amp; enjoy standard delivery</p>
+        <a class="btn sm" href="index.html">Explore Online →</a>
+      </div>
+      <div class="box" style="background:linear-gradient(120deg,#fff3e8,#ffe0c4)">
+        <span class="pill orange">🏬 Offline Shopping</span>
+        <p class="muted" style="margin:.5rem 0">Discover nearby shops &amp; shop locally</p>
+        <a class="btn sm orange" href="shops.html">Explore Local →</a>
+      </div>
+    </div>
+
+    <div class="trust-strip">
+      <b>StyleNear</b>
+      <span>👕 <b>10K+</b> Products</span>
+      <span>👥 <b>50K+</b> Happy Customers</span>
+      <span>🏬 <b>500+</b> Local Shops</span>
+    </div>
+  </section>
+
+  <section class="box" style="padding:1.65rem">
+    <div style="text-align:center;margin-bottom:1rem">
+      <svg style="width:3.2rem;height:2.4rem;color:var(--purple);margin:auto"><use href="#i-hanger"/></svg>
+      <h2 style="font-size:1.5rem;font-weight:800">StyleNear</h2>
+      <div class="muted">Shop Local. Get More.</div>
+    </div>
+
+    <div class="role-tabs">
+      <button type="button" data-target="admin.html">⚙<span>Admin<br>Login</span></button>
+      <button type="button" data-target="shop-dashboard.html">🏬<span>Shop Owner<br>Login</span></button>
+      <button type="button" class="on" data-target="account.html">👤<span>User<br>Login</span></button>
+    </div>
+
+    <div style="text-align:center;margin-bottom:1rem">
+      <h3>Login to Your Account</h3>
+      <p class="muted">Continue your shopping journey with us</p>
+    </div>
+
+    <form id="loginForm">
+      <label class="field">Mobile Number / Email Address
+        <input type="text" required placeholder="rohit@stylenear.com or +91 98765 43210">
+      </label>
+      <label class="field">Password
+        <div style="position:relative">
+          <input id="loginPwd" type="password" minlength="6" required placeholder="••••••••">
+          <button type="button" id="togglePwd" style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);font-size:.9rem">👁</button>
+        </div>
+      </label>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;font-size:.84rem">
+        <label style="display:flex;align-items:center;gap:.4rem;font-weight:600"><input type="checkbox" checked> Remember Me</label>
+        <button type="button" data-toast="Password reset link sent to your email" style="color:var(--purple);font-weight:700">Forgot Password?</button>
+      </div>
+      <button class="btn wide" type="submit">👤 Login →</button>
+    </form>
+
+    <div style="text-align:center;margin:.85rem 0;color:var(--muted);font-size:.8rem;font-weight:700">OR</div>
+    <div class="grid g2" style="gap:.6rem">
+      <button type="button" class="btn line sm" data-toast="Google Sign-In ready for OAuth">G Continue with Google</button>
+      <button type="button" class="btn line sm" data-toast="Apple Sign-In ready for OAuth"> Continue with Apple</button>
+    </div>
+    <p style="text-align:center;margin-top:1rem;font-size:.85rem">Don't have an account? <a href="account.html" style="color:var(--purple);font-weight:700">Register Now →</a></p>
+    <div style="text-align:center;margin-top:.65rem;padding-top:.65rem;border-top:1px solid var(--line)">
+      <button type="button" id="openSellerRegBtn" class="btn line sm wide">🏬 Want to Sell? Apply as Shop Owner →</button>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>

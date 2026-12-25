@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Cart - StyleNear</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-hanger" viewBox="0 0 72 52"><path d="M28 12a8 8 0 1 1 11 7.4c-2 .9-3 2-3 4.6V27M36 27 6 42c-4 2-3 6 1 6h58c4 0 5-4 1-6L36 27Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1a9 9 0 0 0-9 9c0 6.5 9 13 9 13s9-6.5 9-13a9 9 0 0 0-9-9Zm0 12.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15Zm5.5 13 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21S3 14.8 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 14.8 12 21 12 21Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M2 3h3l2.5 12h11L21 7H6M9 20h.01M17 20h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="header">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+  <a class="logo" href="index.html">
+    <svg><use href="#i-hanger"/></svg>
+    <span><b>StyleNear</b><small>Shop Local. Get More.</small></span>
+  </a>
+  <label class="location">
+    <svg class="pin"><use href="#i-pin"/></svg>
+    <select aria-label="City"><option>Mangaluru</option></select>
+    <svg class="chev"><use href="#i-down"/></svg>
+  </label>
+  <label class="search">
+    <svg><use href="#i-search"/></svg>
+    <input id="search" type="search" placeholder="Search for products, shops...">
+  </label>
+  <nav class="nav" id="nav">
+    <a href="index.html">Home</a>
+    <a href="shops.html">Shops</a>
+    <a href="index.html#categories">Categories <svg><use href="#i-down"/></svg></a>
+    <a href="index.html#offers">Offers <svg><use href="#i-down"/></svg></a>
+    <a href="track.html">Track Order</a>
+  </nav>
+  <div class="actions">
+    <button class="icon-btn" aria-label="Wishlist" onclick="location.href='account.html'"><svg class="outline"><use href="#i-heart"/></svg><em id="wishCount" hidden>0</em></button>
+    <button class="icon-btn" aria-label="Cart" onclick="location.href='cart.html'"><svg><use href="#i-cart"/></svg><em id="cartCount">3</em></button>
+    <button class="btn account-pill" onclick="location.href='account.html'"><img class="nav-avatar" src="images/pages/avatar.jpg" alt=""><span>My Account</span><svg class="chev"><use href="#i-down"/></svg></button>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <section class="page-hero soft">
+    <div class="hero-copy">
+      <h1>🛒 My Cart</h1>
+      <p>Review your items and proceed to checkout</p>
+    </div>
+    <div class="hero-toggle">
+      <button aria-pressed="true" onclick="location.href='index.html'">🌐 Online</button>
+      <button class="off-btn" aria-pressed="false" onclick="location.href='shops.html'">🏬 Offline</button>
+    </div>
+    <img class="hero-bg" src="images/pages/cart-hero.jpg" alt="Shopping Cart">
+  </section>
+
+  <div class="grid side-r">
+    <div>
+      <section class="box cart-group">
+        <div class="cart-group-head">
+          <h3>🌐 Online Products (Warehouse Delivery)</h3>
+          <b id="onCountBadge">2 Items</b>
+        </div>
+        <div id="cartOnlineList"></div>
+      </section>
+
+      <section class="box cart-group warm">
+        <div class="cart-group-head">
+          <h3>🏬 Offline Products (Nearby Shops)</h3>
+          <b id="offCountBadge">1 Item</b>
+        </div>
+        <div id="cartOfflineList"></div>
+      </section>
+
+      <section class="box">
+        <div class="box-head">
+          <h3>✨ You May Also Like</h3>
+          <a href="index.html#trending" style="color:var(--purple);font-weight:700;font-size:.86rem">View All →</a>
+        </div>
+        <div class="like-grid">
+          <div class="card">
+            <div class="photo"><img src="images/pages/dress.jpg" alt="Purple Dress"></div>
+            <div class="info"><h4>Floral Purple Dress</h4><strong>₹1,299</strong><button class="btn add" data-like-add="Floral Purple Dress|1299|images/pages/dress.jpg">Add to Cart</button></div>
+          </div>
+          <div class="card">
+            <div class="photo"><img src="images/pages/black.jpg" alt="Black Shirt"></div>
+            <div class="info"><h4>Black Formal Shirt</h4><strong>₹999</strong><button class="btn add" data-like-add="Black Formal Shirt|999|images/pages/black.jpg">Add to Cart</button></div>
+          </div>
+          <div class="card">
+            <div class="photo"><img src="images/pages/jeans.jpg" alt="Blue Jeans"></div>
+            <div class="info"><h4>Slim Blue Jeans</h4><strong>₹1,499</strong><button class="btn add" data-like-add="Slim Blue Jeans|1499|images/pages/jeans.jpg">Add to Cart</button></div>
+          </div>
+          <div class="card">
+            <div class="photo"><img src="images/pages/bag.jpg" alt="Pink Handbag"></div>
+            <div class="info"><h4>Pink Tote Handbag</h4><strong>₹1,199</strong><button class="btn add" data-like-add="Pink Tote Handbag|1199|images/pages/bag.jpg">Add to Cart</button></div>
+          </div>
+          <div class="card">
+            <div class="photo"><img src="images/pages/shoe.jpg" alt="White Sneakers"></div>
+            <div class="info"><h4>Urban Sneakers</h4><strong>₹2,199</strong><button class="btn add" data-like-add="Urban Sneakers|2199|images/pages/shoe.jpg">Add to Cart</button></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="box summary-card">
+      <div class="summary-head">🧾 Order Summary</div>
+      <div class="summary-body">
+        <div class="summary-row"><span id="sumOnLabel">Online Products (2 items)</span><b id="sumOn">₹3,998</b></div>
+        <div class="summary-row"><span id="sumOffLabel">Offline Products (1 item)</span><b id="sumOff">₹799</b></div>
+        <div class="summary-row"><span>Subtotal</span><b>₹4,797</b></div>
+        <div class="summary-row"><span>Delivery Fee</span><b id="sumFee">₹49</b></div>
+
+        <div class="coupon-box">
+          <b style="font-size:.82rem;color:var(--purple)">🏷 Apply Coupon (STYLE10 / LOCAL50)</b>
+          <div class="coupon-row">
+            <input id="couponInput" placeholder="Enter coupon code">
+            <button class="btn sm" id="applyCouponBtn">Apply</button>
+          </div>
+        </div>
+
+        <div class="summary-row summary-total"><span>Total Amount</span><b id="sumTotal">₹4,846</b></div>
+        <button class="btn wide" id="checkoutBtn" style="margin-top:.85rem">🔒 Proceed to Checkout →</button>
+        <div class="safe-note">🛡 Your information is safe with us</div>
+        <div class="express-box">
+          <div><b>🚚 Express Delivery</b><div class="muted">30–90 min from nearby shop</div></div>
+          <span class="pill orange">₹49 extra</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>

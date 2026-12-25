@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.role == 'admin';
+    }
+    function isShopOwner() {
+      return isSignedIn() && request.auth.token.role == 'shop_owner';
+    }
+
+    // Public catalog: only Admin-approved products and active shops are readable by everyone
+    match /shops/{shopId} {
+      allow read: if resource.data.active == true || isAdmin() || (isShopOwner() && resource.data.ownerUid == request.auth.uid);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isShopOwner() && resource.data.ownerUid == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['active', 'ownerUid']));
+    }
+
+    match /products/{productId} {
+      allow read: if resource.data.status == 'approved' || isAdmin() || (isShopOwner() && resource.data.ownerUid == request.auth.uid);
+      // Shop owners can submit new products ONLY with status == 'pending'; only Admin can approve/hide
+      allow create: if isAdmin() || (isShopOwner() && request.resource.data.status == 'pending' && request.resource.data.ownerUid == request.auth.uid);
+      allow update: if isAdmin() || (isShopOwner() && resource.data.ownerUid == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'ownerUid']));
+      allow delete: if isAdmin();
+    }
+
+    // Seller onboarding requests: anyone signed in can submit as 'pending'; only Admin can read/approve/reject
+    match /shopRequests/{reqId} {
+      allow create: if isSignedIn() && request.resource.data.status == 'pending' && request.resource.data.ownerUid == request.auth.uid;
+      allow read: if isAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // Orders & Wallet: strictly locked from client writes — only Vercel Admin SDK APIs can write
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid) || (isShopOwner() && resource.data.shopOwnerUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow create: if isSignedIn() && request.auth.uid == uid && !request.resource.data.keys().hasAny(['walletBalance', 'role', 'blocked']);
+      allow update: if isAdmin() || (isSignedIn() && request.auth.uid == uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['walletBalance', 'role', 'blocked']));
+    }
+
+    match /coupons/{code} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /tickets/{ticketId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

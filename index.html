@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StyleNear - Fashion Near You</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== ICONS: ek baar banao, <use> se kahin bhi lagao ===== -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-hanger" viewBox="0 0 72 52"><path d="M28 12a8 8 0 1 1 11 7.4c-2 .9-3 2-3 4.600V27M36 27 6 42c-4 2-3 6 1 6h58c4 0 5-4 1-6L36 27Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1a9 9 0 0 0-9 9c0 6.500 9 13 9 13s9-6.500 9-13a9 9 0 0 0-9-9Zm0 12.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.500 3a7.500 7.500 0 1 1 0 15 7.500 7.500 0 0 1 0-15Zm5.500 13 5 5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21S3 14.800 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300C21 14.800 12 21 12 21Z" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M2 3h3l2.500 12h11L21 7H6M9 20h.01M17 20h.01" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9ZM4 21c0-4 3.500-6 8-6s8 2 8 6" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20ZM2 12h20M12 2c6 6 6 14 0 20M12 2c-6 6-6 14 0 20" fill="none" stroke="currentColor" stroke-width="1.800"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path fill="currentColor" d="M4 3h16l2 6a3 3 0 0 1-2 2.800V21H4v-9.200A3 3 0 0 1 2 9l2-6Zm4 11v7h8v-7H8Z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M14 1 4 14h7l-2 9 11-14h-7l1-8Z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1 3 5v6c0 6 4 10 9 12 5-2 9-6 9-12V5l-9-4Z"/><path d="m8 12 3 3 5-6" fill="none" stroke="#fff" stroke-width="2.500"/></symbol>
+  <symbol id="i-return" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-3m2-4v5h-5M20 14a8 8 0 0 1-14 3m-2 4v-5h5" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-headset" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3c0 4-3 6-7 6M4 13h3v6H5a1 1 0 0 1-1-1v-5Zm16 0h-3v6h2a1 1 0 0 0 1-1v-5Z" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M12 3c5 0 9 3.600 9 8.500S17 20 12 20l-8 1 1.500-4A8 8 0 0 1 3 11.500C3 6.600 7 3 12 3Z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- ===== HEADER ===== -->
+<header class="header">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+  <a class="logo" href="index.html">
+    <svg><use href="#i-hanger"/></svg>
+    <span><b>StyleNear</b><small>Shop Local. Get More.</small></span>
+  </a>
+  <label class="location">
+    <svg class="pin"><use href="#i-pin"/></svg>
+    <select id="citySelect" aria-label="Location">
+      <option value="mgroad">MG Road, Mangaluru</option>
+      <option value="kankanady">Kankanady, Mangaluru</option>
+      <option value="hampankatta">Hampankatta, Mangaluru</option>
+      <option value="kadri">Kadri, Mangaluru</option>
+      <option value="gps">📍 Use My GPS</option>
+    </select>
+    <svg class="chev"><use href="#i-down"/></svg>
+  </label>
+  <label class="search">
+    <svg><use href="#i-search"/></svg>
+    <input id="search" type="search" placeholder="Search for products, shops...">
+  </label>
+  <nav class="nav" id="nav">
+    <a href="index.html" class="active">Home</a>
+    <a href="shops.html">Shops</a>
+    <a href="#categories">Categories <svg><use href="#i-down"/></svg></a>
+    <a href="#offers">Offers <svg><use href="#i-down"/></svg></a>
+    <a href="track.html">Track Order</a>
+  </nav>
+  <div class="actions">
+    <button class="icon-btn" aria-label="Wishlist" onclick="location.href='account.html'"><svg class="outline"><use href="#i-heart"/></svg><em id="wishCount" hidden>0</em></button>
+    <button class="icon-btn" aria-label="Cart" onclick="location.href='cart.html'"><svg><use href="#i-cart"/></svg><em id="cartCount">2</em></button>
+    <button class="btn login" onclick="location.href='login.html'"><svg><use href="#i-user"/></svg><span>Login</span><svg class="chev"><use href="#i-down"/></svg></button>
+  </div>
+</header>
+
+<main>
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <div class="hero-art">
+    <picture>
+      <source media="(max-width:1024px)" srcset="images/hero-mobile.jpg">
+      <img src="images/hero-desktop.jpg" alt="Shopping bags ke saath muskurati ladki, peeche Mangaluru ki building. Be Stylish, Be You">
+    </picture>
+  </div>
+  <div class="hero-text">
+    <h1>Fashion<span>Near You</span></h1>
+    <h2>Shop Online or from Nearby Stores</h2>
+    <p>Trendy Fashion • Best Prices • Fast Delivery</p>
+    <a class="btn" href="#trending">Explore Now <svg><use href="#i-arrow"/></svg></a>
+  </div>
+  <div class="toggle" data-mode="online">
+    <button data-mode="online" aria-pressed="true"><svg><use href="#i-globe"/></svg>Online</button>
+    <button data-mode="offline" aria-pressed="false"><svg><use href="#i-shop"/></svg>Offline</button>
+  </div>
+</section>
+
+<!-- ===== FEATURES ===== -->
+<ul class="features">
+  <li><svg style="color:#ffab17"><use href="#i-bolt"/></svg><p><b>Express Delivery</b>(30–90 min)</p></li>
+  <li><svg style="color:#0f9d63"><use href="#i-shield"/></svg><p><b>Secure Payments</b>(Razorpay)</p></li>
+  <li><svg><use href="#i-pin"/></svg><p><b>Nearby Shops</b>in Mangaluru</p></li>
+  <li><svg><use href="#i-return"/></svg><p><b>Easy Returns</b>&amp; Exchange</p></li>
+  <li><svg><use href="#i-headset"/></svg><p><b>24×7 Support</b>We're Here to Help</p></li>
+</ul>
+
+<!-- ===== CATEGORIES ===== -->
+<section class="section" id="categories">
+  <div class="title"><h3>Shop by Category</h3><a href="shops.html">View All <svg><use href="#i-arrow"/></svg></a></div>
+  <div class="cats">
+    <a href="shops.html"><img src="images/cat-men.jpg" alt="">Men's Fashion</a>
+    <a href="shops.html"><img src="images/cat-women.jpg" alt="">Women's Fashion</a>
+    <a href="shops.html"><img src="images/cat-kids.jpg" alt="">Kids Fashion</a>
+    <a href="shops.html"><img src="images/cat-footwear.jpg" alt="">Footwear</a>
+    <a href="shops.html"><img src="images/cat-accessories.jpg" alt="">Accessories</a>
+    <a href="shops.html"><img src="images/cat-beauty.jpg" alt="">Beauty &amp; Care</a>
+    <a href="shops.html"><img src="images/cat-home.jpg" alt="">Home &amp; Living</a>
+    <a href="shops.html"><img src="images/cat-gifts.jpg" alt="">Gifts &amp; More</a>
+  </div>
+</section>
+
+<!-- ===== BANNERS ===== -->
+<section class="banners" id="offers">
+  <article class="banner online">
+    <img src="images/online.jpg" alt="Kapdon ka rack, 70% tak off">
+    <div>
+      <span class="tag"><svg><use href="#i-globe"/></svg>Online Products</span>
+      <h3>Premium Fashion<br>Online</h3>
+      <p>Top brands, best deals.</p>
+      <a class="btn" href="#trending" data-pick="online">Shop Online <svg><use href="#i-arrow"/></svg></a>
+    </div>
+  </article>
+  <article class="banner offline">
+    <img src="images/offline.jpg" alt="Fashion Hub dukaan, sirf 0.5 km door">
+    <div>
+      <span class="tag"><svg><use href="#i-pin"/></svg>Nearby Shops</span>
+      <h3>Discover Local Shops<br>Near You</h3>
+      <p>Shop from nearby stores.</p>
+      <a class="btn" href="#trending" data-pick="offline">Explore Shops <svg><use href="#i-arrow"/></svg></a>
+    </div>
+  </article>
+</section>
+
+<!-- ===== PRODUCTS (cards script.js se bante hain) ===== -->
+<section class="section" id="trending">
+  <div class="title">
+    <h3>Trending Fashion Picks</h3>
+    <div class="tabs">
+      <button data-mode="online" class="on">Online</button>
+      <button data-mode="offline">Offline</button>
+    </div>
+    <a href="shops.html">View All Products <svg><use href="#i-arrow"/></svg></a>
+  </div>
+  <div id="nearbyStrip" class="nearby-strip" hidden></div>
+  <div class="products" id="products"></div>
+  <p id="empty" hidden>Koi product nahi mila.</p>
+</section>
+</main>
+
+<button class="chat" aria-label="Chat" onclick="location.href='contact.html'"><svg><use href="#i-chat"/></svg></button>
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>

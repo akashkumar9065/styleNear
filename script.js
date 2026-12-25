@@ -1,0 +1,1342 @@
+/* ===== StyleNear Marketplace Engine (Customer + Seller + Admin Sync) ===== */
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+
+  const AREAS = {
+    mgroad: { label: "MG Road, Mangaluru", lat: 12.8741, lng: 74.8428 },
+    kankanady: { label: "Kankanady, Mangaluru", lat: 12.8669, lng: 74.8592 },
+    hampankatta: { label: "Hampankatta, Mangaluru", lat: 12.8698, lng: 74.8431 },
+    kadri: { label: "Kadri, Mangaluru", lat: 12.8886, lng: 74.8576 }
+  };
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+  }
+
+  function getUserLoc() {
+    return load("sn_user_loc", { key: "mgroad", ...AREAS.mgroad });
+  }
+
+  function shopDistanceKm(shop) {
+    if (shop.type !== "off") return 0;
+    const u = getUserLoc();
+    if (shop.lat && shop.lng) return haversineKm(u.lat, u.lng, shop.lat, shop.lng);
+    return shop.dist || 1.2;
+  }
+
+  // ===== 1. UNIFIED MARKETPLACE SEED DATA =====
+  const SEED = {
+    products: [
+      { id: 1, name: "Men's Navy Shirt", price: 999, mrp: 1599, stock: 24, img: "images/p1.jpg", modes: ["online", "offline"], cat: "Men's Fashion", shopId: "s0", shop: "StyleHub Fashion", rating: 4.5, status: "approved", featured: true },
+      { id: 2, name: "Printed Purple Dress", price: 1299, mrp: 2199, stock: 18, img: "images/p2.jpg", modes: ["online"], cat: "Women's Fashion", shopId: "s4", shop: "Zara Fashion", rating: 4.7, status: "approved", featured: true },
+      { id: 3, name: "White Sneakers", price: 2199, mrp: 3499, stock: 15, img: "images/p3.jpg", modes: ["online", "offline"], cat: "Footwear", shopId: "s2", shop: "Super Style", rating: 4.6, status: "approved", featured: true },
+      { id: 4, name: "Men's Green Overshirt", price: 1199, mrp: 1899, stock: 12, img: "images/p4.jpg", modes: ["online", "offline"], cat: "Men's Fashion", shopId: "s1", shop: "Fashion Hub", rating: 4.4, status: "approved", featured: true },
+      { id: 5, name: "Pink Summer Dress", price: 1499, mrp: 2499, stock: 20, img: "images/p5.jpg", modes: ["online", "offline"], cat: "Women's Fashion", shopId: "s5", shop: "Style Corner", rating: 4.8, status: "approved", featured: true },
+      { id: 6, name: "Classic White Sneakers", price: 2499, mrp: 3999, stock: 10, img: "images/p6.jpg", modes: ["online"], cat: "Footwear", shopId: "s2", shop: "Super Style", rating: 4.7, status: "approved", featured: true },
+      { id: 7, name: "Women's White Shirt", price: 899, mrp: 1499, stock: 30, img: "images/p7.jpg", modes: ["online", "offline"], cat: "Women's Fashion", shopId: "s3", shop: "Trendy Looks", rating: 4.5, status: "approved", featured: true },
+      { id: 8, name: "Men's Maroon Hoodie", price: 1399, mrp: 2299, stock: 14, img: "images/p8.jpg", modes: ["online", "offline"], cat: "Men's Fashion", shopId: "s6", shop: "Fashion First", rating: 4.6, status: "approved", featured: true },
+      { id: 9, name: "Linen Casual Kurta", price: 1099, mrp: 1799, stock: 2, img: "images/pages/polo.jpg", modes: ["offline"], cat: "Men's Fashion", shopId: "s1", shop: "Fashion Hub", rating: 4.5, status: "pending", featured: false }
+    ],
+    shops: [
+      { id: "s0", name: "StyleHub Fashion", owner: "Vikram Rao", mono: "SH", color: "purple", type: "on", rating: 4.6, reviews: "12.5k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s0.jpg", cats: ["Men", "Women", "Kids"], fullCats: ["Men's Fashion", "Women's Fashion", "Kids Fashion"], active: true, sales: 412000, orders: 910 },
+      { id: "s1", name: "Fashion Hub", owner: "Karan Shetty", mono: "FH", color: "dark", type: "off", rating: 4.5, reviews: "8.7k", dist: 1.2, lat: 12.8755, lng: 74.8442, delivery: "1.2 km away", img: "images/pages/s1.jpg", cats: ["Men", "Women", "Accessories"], fullCats: ["Men's Fashion", "Women's Fashion", "Accessories"], active: true, sales: 312400, orders: 842 },
+      { id: "s2", name: "Super Style", owner: "Ananya Bhat", mono: "S", color: "dark", type: "on", rating: 4.7, reviews: "15.2k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s2.jpg", cats: ["Footwear", "Sports", "Casual"], fullCats: ["Footwear"], active: true, sales: 356000, orders: 780 },
+      { id: "s3", name: "Trendy Looks", owner: "Meera Pai", mono: "TL", color: "orange", type: "off", rating: 4.4, reviews: "6.3k", dist: 2.1, lat: 12.8662, lng: 74.8610, delivery: "2.1 km away", img: "images/pages/s3.jpg", cats: ["Men", "Women", "Kids"], fullCats: ["Men's Fashion", "Women's Fashion", "Kids Fashion"], active: true, sales: 287300, orders: 721 },
+      { id: "s4", name: "Zara Fashion", owner: "Rhea D'Souza", mono: "Z", color: "dark", type: "on", rating: 4.8, reviews: "21.1k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s4.jpg", cats: ["Men", "Women", "Luxury"], fullCats: ["Men's Fashion", "Women's Fashion"], active: true, sales: 192800, orders: 455 },
+      { id: "s5", name: "Style Corner", owner: "Imran Khan", mono: "SC", color: "dark", type: "off", rating: 4.5, reviews: "7.4k", dist: 0.8, lat: 12.8705, lng: 74.8438, delivery: "0.8 km away", img: "images/pages/s5.jpg", cats: ["Men", "Women", "Accessories"], fullCats: ["Men's Fashion", "Women's Fashion", "Accessories"], active: true, sales: 241200, orders: 608 },
+      { id: "s6", name: "Fashion First", owner: "Nikhil Kamath", mono: "F", color: "purple", type: "on", rating: 4.6, reviews: "9.8k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s6.jpg", cats: ["Men", "Women", "Kids"], fullCats: ["Men's Fashion", "Women's Fashion", "Kids Fashion"], active: true, sales: 175400, orders: 390 },
+      { id: "s7", name: "Dress Up", owner: "Pooja Hegde", mono: "DU", color: "dark", type: "off", rating: 4.3, reviews: "5.9k", dist: 3.4, lat: 12.8902, lng: 74.8595, delivery: "3.4 km away", img: "images/pages/s7.jpg", cats: ["Men", "Women"], fullCats: ["Men's Fashion", "Women's Fashion"], active: true, sales: 149000, orders: 312 }
+    ],
+    shopRequests: [
+      { id: "req1", shopName: "Mangaluru Silks", owner: "Suresh Shenoy", phone: "+91 98450 11223", email: "silk@mangaluru.in", type: "off", area: "Hampankatta (1.5 km)", gst: "29ABCDE1234F1Z5", cats: ["Women's Fashion", "Kids Fashion"], status: "pending", date: "Today, 10:15 AM" },
+      { id: "req2", shopName: "Urban Threads", owner: "Aditi Verma", phone: "+91 99001 44556", email: "aditi@urbanthreads.in", type: "on", area: "Warehouse / Online", gst: "29FGHIJ5678K1Z2", cats: ["Men's Fashion", "Accessories"], status: "pending", date: "Yesterday" }
+    ],
+    orders: [
+      { id: "#SN123456", customer: "Rohit Kumar", shop: "StyleHub & Fashion Hub", date: "Apr 26, 2025 • 11:24 AM", status: "Out for Delivery", stClass: "out", rider: "Arjun", amount: 3998, payment: "Cashfree UPI (Paid)", returnReq: null, items: [{ name: "Women's Fashion Dress", meta: "Size: M | Color: Purple", price: 1499, img: "images/pages/dress.jpg" }, { name: "Men's White Sneakers", meta: "Size: 9 | Brand: Nike", price: 2499, img: "images/pages/shoe.jpg" }] },
+      { id: "#SN123455", customer: "Priya Sharma", shop: "Fashion Hub", date: "Apr 24, 2025 • 02:15 PM", status: "Delivered", stClass: "delivered", rider: "Rahul", amount: 2499, payment: "Cashfree Card (Paid)", returnReq: null, items: [{ name: "Men's White Sneakers", meta: "Size: 9 | Brand: Nike", price: 2499, img: "images/pages/shoe.jpg" }] },
+      { id: "#SN123454", customer: "Sneha Nair", shop: "Trendy Looks", date: "Apr 22, 2025 • 10:20 AM", status: "Shipped", stClass: "shipped", rider: "Vikram", amount: 1299, payment: "COD", returnReq: null, items: [{ name: "Black Formal Shirt", meta: "Size: L | Color: Black", price: 1299, img: "images/pages/black.jpg" }] }
+    ],
+    coupons: [
+      { code: "STYLE10", type: "flat", value: 250, minOrder: 1000, active: true },
+      { code: "LOCAL50", type: "flat", value: 50, minOrder: 300, active: true }
+    ],
+    customers: [
+      { id: "u1", name: "Rohit Kumar", phone: "+91 98765 43210", email: "rohit@stylenear.com", orders: 12, returns: 0, risk: "Low", blocked: false },
+      { id: "u2", name: "Priya Sharma", phone: "+91 98112 33445", email: "priya@mail.com", orders: 8, returns: 1, risk: "Low", blocked: false },
+      { id: "u3", name: "Aman Khan", phone: "+91 97400 88991", email: "aman@mail.com", orders: 5, returns: 4, risk: "High (COD Abuse)", blocked: false }
+    ],
+    tickets: [
+      { id: "TKT-101", name: "Priya Sharma", email: "priya@mail.com", message: "Need size exchange M to L for Order #SN123455", status: "Open", date: "1 hr ago" }
+    ],
+    commissionRate: 10
+  };
+
+  const DEFAULT_CART = [
+    { id: 5, n: "Women's Floral Dress", p: 1499, mrp: 2499, meta: "Size: M | Color: Purple", img: "images/pages/dress.jpg", kind: "on", q: 1, checked: true },
+    { id: 6, n: "Men's White Sneakers", p: 2499, mrp: 3999, meta: "Size: 9 | Brand: Nike", img: "images/pages/shoe.jpg", kind: "on", q: 1, checked: true },
+    { id: 4, n: "Men's Polo T-Shirt", p: 799, mrp: 1199, meta: "From: Fashion Hub (1.2 km)", img: "images/pages/polo.jpg", kind: "off", q: 1, checked: true }
+  ];
+  const DEFAULT_ADDR = [
+    { label: "Rohit Kumar", line: "123, MG Road, Mangaluru, Karnataka - 575001", def: true },
+    { label: "Home", line: "2nd Cross, Kankanady, Mangaluru, Karnataka - 575002", def: false }
+  ];
+
+  // ===== 2. STORAGE ENGINE =====
+  const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  function getStore() {
+    const s = load("sn_marketplace_v1", null);
+    if (s && s.products && s.shops && s.orders) return s;
+    const fresh = JSON.parse(JSON.stringify(SEED));
+    save("sn_marketplace_v1", fresh);
+    return fresh;
+  }
+  function saveStore(s) { save("sn_marketplace_v1", s); }
+
+  function getCart() { return load("sn_cart", DEFAULT_CART); }
+  function setCart(c) { save("sn_cart", c); syncBadges(); }
+  function getWish() { return new Set(load("sn_wish", [2, 5])); }
+  function setWish(w) { save("sn_wish", [...w]); syncBadges(); }
+
+  function addToCart(item) {
+    const cart = getCart().map((x) => ({ ...x }));
+    const found = cart.find((x) => x.n === item.n && x.kind === (item.kind || "on"));
+    if (found) found.q += 1;
+    else cart.push({ checked: true, q: 1, kind: "on", mrp: Math.round(item.p * 1.4), meta: "Size: M | Standard", ...item });
+    setCart(cart);
+  }
+
+  function syncBadges() {
+    const totalQ = getCart().reduce((s, i) => s + (i.q || 1), 0);
+    $$("#cartCount, #count").forEach((el) => { el.textContent = totalQ; });
+    const wSize = getWish().size;
+    $$("#wishCount").forEach((el) => { el.textContent = wSize; el.hidden = wSize === 0; });
+  }
+
+  function statusClass(st) {
+    if (st === "Delivered" || st === "Approved") return "delivered";
+    if (st === "Cancelled" || st === "Rejected") return "cancelled";
+    if (st === "Shipped" || st === "In Transit") return "shipped";
+    return "out";
+  }
+
+  // ===== 3. TOAST, MODAL & IMAGE FALLBACK =====
+  let toastTimer;
+  function toast(msg) {
+    let t = $("#toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "toast";
+      t.className = "toast";
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  document.addEventListener("error", (e) => {
+    if (e.target.tagName === "IMG" && !e.target.dataset.fallback) {
+      e.target.dataset.fallback = "1";
+      e.target.src = "images/p1.jpg";
+    }
+  }, true);
+
+  function openModal(html) {
+    closeModal();
+    const wrap = document.createElement("div");
+    wrap.className = "modal-backdrop";
+    wrap.id = "snModal";
+    wrap.innerHTML = `<div class="modal-card"><button class="modal-close" aria-label="Close">✕</button>${html}</div>`;
+    wrap.addEventListener("click", (e) => {
+      if (e.target === wrap || e.target.closest(".modal-close")) closeModal();
+    });
+    document.body.appendChild(wrap);
+    return wrap;
+  }
+  function closeModal() { $("#snModal")?.remove(); }
+
+  // ===== 4. SHARED HEADER MENU & SEARCH =====
+  const menuBtn = $("#menuBtn");
+  const nav = $("#nav");
+  if (menuBtn && nav) {
+    menuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = nav.classList.toggle("open");
+      menuBtn.setAttribute("aria-expanded", open);
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#nav, #menuBtn")) {
+        nav.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+  const headerSearch = $("#search");
+  if (headerSearch && !$("#products") && !$("#shopsGrid")) {
+    headerSearch.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && headerSearch.value.trim()) {
+        location.href = `shops.html?q=${encodeURIComponent(headerSearch.value.trim())}`;
+      }
+    });
+  }
+
+  // ===== LOCATION / GPS SYNC =====
+  const citySel = $("#citySelect");
+  if (citySel) {
+    const cur = getUserLoc();
+    if (AREAS[cur.key]) citySel.value = cur.key;
+    citySel.addEventListener("change", () => {
+      const val = citySel.value;
+      if (val === "gps") {
+        if (!navigator.geolocation) { toast("GPS not supported on this browser"); return; }
+        toast("Detecting your GPS location...");
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            save("sn_user_loc", { key: "gps", label: "Live GPS", lat: pos.coords.latitude, lng: pos.coords.longitude });
+            toast("Location updated via GPS 📍");
+            document.dispatchEvent(new Event("sn:locchange"));
+          },
+          () => {
+            citySel.value = "mgroad";
+            save("sn_user_loc", { key: "mgroad", ...AREAS.mgroad });
+            toast("GPS denied — using MG Road, Mangaluru");
+            document.dispatchEvent(new Event("sn:locchange"));
+          }
+        );
+      } else if (AREAS[val]) {
+        save("sn_user_loc", { key: val, ...AREAS[val] });
+        toast(`Location set to ${AREAS[val].label} 📍`);
+        document.dispatchEvent(new Event("sn:locchange"));
+      }
+    });
+  }
+
+  // ===== 5. HOME PAGE (index.html) =====
+  if ($("#products")) {
+    let mode = "online";
+    const wish = getWish();
+
+    function renderHomeProducts() {
+      const store = getStore();
+      const activeShops = store.shops.filter((s) => s.active);
+      const activeShopIds = new Set(activeShops.map((s) => s.id));
+      const shopMap = Object.fromEntries(activeShops.map((s) => [s.id, s]));
+      const q = ($("#search")?.value || "").trim().toLowerCase();
+
+      // Show nearby shops strip in Offline mode based on user's location
+      const strip = $("#nearbyStrip");
+      if (strip) {
+        if (mode === "offline") {
+          const nearby = activeShops
+            .filter((s) => s.type === "off")
+            .map((s) => ({ ...s, km: shopDistanceKm(s) }))
+            .sort((a, b) => a.km - b.km);
+          strip.hidden = false;
+          strip.innerHTML = nearby.map((s) => `
+            <div class="nearby-pill" onclick="location.href='shops.html?mode=off'">
+              <img src="${s.img}" alt="${s.name}">
+              <div><b>${s.name}</b><span>📍 ${s.km} km away • 30–90 min</span></div>
+            </div>`).join("");
+        } else {
+          strip.hidden = true;
+          strip.innerHTML = "";
+        }
+      }
+
+      const list = store.products.filter((p) =>
+        p.status === "approved" &&
+        p.stock > 0 &&
+        (!p.shopId || activeShopIds.has(p.shopId)) &&
+        p.modes.includes(mode) &&
+        p.name.toLowerCase().includes(q)
+      );
+
+      $("#products").innerHTML = list.map((p) => {
+        const pct = Math.round((1 - p.price / p.mrp) * 100);
+        const sObj = shopMap[p.shopId];
+        const locTag = mode === "offline" && sObj ? `📍 ${shopDistanceKm(sObj)} km` : `🚚 Online`;
+        return `
+        <article class="card" data-pid="${p.id}">
+          <span class="badge-off">${pct}% OFF</span>
+          <div class="photo"><img src="${p.img}" alt="${p.name}"></div>
+          <button class="wish" data-wid="${p.id}" aria-label="Wishlist" aria-pressed="${wish.has(p.id)}">
+            <svg><use href="#i-heart"/></svg>
+          </button>
+          <div class="info">
+            <div class="shop-meta"><span>${p.shop}</span><span>⭐ ${p.rating}</span></div>
+            <h4>${p.name}</h4>
+            <div class="price-row"><strong>${money(p.price)}</strong><span class="mrp">${money(p.mrp)}</span></div>
+            <div class="shop-meta" style="color:var(--purple)"><span>${locTag}</span></div>
+            <button class="btn add" data-addid="${p.id}">Add to Cart</button>
+          </div>
+        </article>`;
+      }).join("");
+      $("#empty").hidden = list.length > 0;
+    }
+
+    document.addEventListener("sn:locchange", renderHomeProducts);
+
+    function setMode(m) {
+      mode = m;
+      $$(".toggle button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === m));
+      $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
+      renderHomeProducts();
+    }
+
+    document.addEventListener("click", (e) => {
+      const modeBtn = e.target.closest(".toggle button, .tabs button");
+      if (modeBtn) { setMode(modeBtn.dataset.mode); return; }
+      const pick = e.target.closest("[data-pick]");
+      if (pick) setMode(pick.dataset.pick);
+
+      const wBtn = e.target.closest("[data-wid]");
+      if (wBtn) {
+        e.stopPropagation();
+        const id = Number(wBtn.dataset.wid);
+        wish.has(id) ? wish.delete(id) : wish.add(id);
+        setWish(wish);
+        wBtn.setAttribute("aria-pressed", wish.has(id));
+        toast(wish.has(id) ? "Added to Wishlist ♥" : "Removed from Wishlist");
+        return;
+      }
+
+      const addBtn = e.target.closest("[data-addid]");
+      if (addBtn) {
+        e.stopPropagation();
+        const p = getStore().products.find((x) => x.id === Number(addBtn.dataset.addid));
+        if (!p) return;
+        addToCart({ id: p.id, n: p.name, p: p.price, mrp: p.mrp, img: p.img, kind: mode === "offline" ? "off" : "on", meta: `Size: M | ${p.shop}` });
+        toast(`${p.name} added to cart ✓`);
+        return;
+      }
+
+      const card = e.target.closest(".card[data-pid]");
+      if (card) {
+        const p = getStore().products.find((x) => x.id === Number(card.dataset.pid));
+        if (!p) return;
+        const modal = openModal(`
+          <div class="grid g2" style="align-items:center">
+            <img src="${p.img}" alt="${p.name}" style="width:100%;height:19rem;object-fit:cover;border-radius:.9rem;background:#f4efff">
+            <div>
+              <span class="pill soft">${p.cat} • ⭐ ${p.rating}</span>
+              <h2 style="margin:.5rem 0 .25rem;font-size:1.45rem">${p.name}</h2>
+              <p class="muted">Sold by <b>${p.shop}</b> • Stock: <b>${p.stock} left</b></p>
+              <div style="display:flex;align-items:baseline;gap:.6rem;margin:.85rem 0">
+                <strong style="font-size:1.6rem;color:var(--purple)">${money(p.price)}</strong>
+                <span class="muted" style="text-decoration:line-through">${money(p.mrp)}</span>
+                <span class="pill green">${Math.round((1 - p.price / p.mrp) * 100)}% OFF</span>
+              </div>
+              <b style="font-size:.85rem">Select Size:</b>
+              <div class="size-pills"><button>S</button><button class="on">M</button><button>L</button><button>XL</button></div>
+              <div style="display:flex;gap:.6rem">
+                <button class="btn wide" id="mAdd">Add to Cart</button>
+                <button class="btn orange wide" id="mBuy">Buy Now →</button>
+              </div>
+            </div>
+          </div>`);
+        modal.addEventListener("click", (ev) => {
+          const sb = ev.target.closest(".size-pills button");
+          if (sb) { $$(".size-pills button", modal).forEach((b) => b.classList.remove("on")); sb.classList.add("on"); }
+          if (ev.target.id === "mAdd" || ev.target.id === "mBuy") {
+            const sz = $(".size-pills button.on", modal)?.textContent || "M";
+            addToCart({ id: p.id, n: p.name, p: p.price, mrp: p.mrp, img: p.img, kind: mode === "offline" ? "off" : "on", meta: `Size: ${sz} | ${p.shop}` });
+            closeModal();
+            if (ev.target.id === "mBuy") location.href = "cart.html";
+            else toast(`${p.name} (${sz}) added to cart ✓`);
+          }
+        });
+      }
+    });
+
+    $("#search")?.addEventListener("input", renderHomeProducts);
+    renderHomeProducts();
+  }
+
+  // ===== 6. SHOPS PAGE (shops.html) =====
+  if ($("#shopsGrid")) {
+    let shopMode = "all";
+    const params = new URLSearchParams(location.search);
+    if (params.get("q") && $("#search")) $("#search").value = params.get("q");
+    if (params.get("mode") === "off") {
+      shopMode = "off";
+      $$(".hero-toggle button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.smode === "off"));
+    }
+
+    function renderShops() {
+      const store = getStore();
+      const q = ($("#search")?.value || "").trim().toLowerCase();
+      const types = $$('input[name="stype"]:checked').map((i) => i.value);
+      const minRate = Number($('input[name="srate"]:checked')?.value || 0);
+      const maxDist = Number($('input[name="sdist"]:checked')?.value || 99);
+      const cats = $$('input[name="scat"]:checked').map((i) => i.value);
+      const sort = $("#shopSort")?.value || "pop";
+
+      const activeShops = store.shops.filter((s) => s.active).map((s) => {
+        const km = shopDistanceKm(s);
+        return { ...s, km, delivery: s.type === "off" ? `${km} km away • 30–90 min` : "Fast Delivery (2–5 days)" };
+      });
+
+      let list = activeShops.filter((s) => {
+        if (shopMode !== "all" && s.type !== shopMode) return false;
+        if (types.length && !types.includes("all") && !types.includes(s.type)) return false;
+        if (s.rating < minRate) return false;
+        if (maxDist < 99 && (s.type !== "off" || s.km > maxDist)) return false;
+        if (cats.length && !cats.some((c) => s.fullCats.includes(c))) return false;
+        if (q && !s.name.toLowerCase().includes(q) && !s.fullCats.join(" ").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (sort === "rate") list.sort((a, b) => b.rating - a.rating);
+      if (sort === "dist" || shopMode === "off") list.sort((a, b) => (a.km || 99) - (b.km || 99));
+
+      $("#shopsCount").textContent = `Showing 1–${list.length} of ${activeShops.length} Active Shops`;
+      $("#shopsGrid").innerHTML = list.map((s) => `
+        <article class="shop-card">
+          <div class="shop-cover">
+            <img src="${s.img}" alt="${s.name}">
+            <span class="shop-badge ${s.type === "off" ? "off" : ""}">${s.type === "off" ? "🏬 Nearby Shop" : "🌐 Online Store"}</span>
+            <button class="wish" data-shop-wish="${s.id}" aria-label="Save Shop"><svg><use href="#i-heart"/></svg></button>
+          </div>
+          <div class="shop-body">
+            <div class="shop-top">
+              <div class="shop-mono ${s.color}">${s.mono}</div>
+              <div>
+                <div class="shop-title">${s.name}</div>
+                <div class="shop-rating">⭐ ${s.rating} <span>(${s.reviews} reviews)</span></div>
+              </div>
+            </div>
+            <div class="shop-tags">${s.cats.map((c) => `<span>${c}</span>`).join("")}</div>
+            <div class="shop-foot">
+              <span>${s.type === "off" ? "📍 " : "🚚 "}${s.delivery}</span>
+              <button class="btn sm ${s.type === "off" ? "orange" : ""}" data-visit="${s.id}">Visit Shop →</button>
+            </div>
+          </div>
+        </article>`).join("") || `<p class="muted" style="grid-column:1/-1;text-align:center;padding:2rem">No shops match your selected filters.</p>`;
+    }
+
+    document.addEventListener("click", (e) => {
+      const mBtn = e.target.closest(".hero-toggle button");
+      if (mBtn) {
+        shopMode = mBtn.dataset.smode;
+        $$(".hero-toggle button").forEach((b) => b.setAttribute("aria-pressed", b === mBtn));
+        renderShops();
+      }
+      const vBtn = e.target.closest(".view-btns button");
+      if (vBtn) {
+        $$(".view-btns button").forEach((b) => b.classList.remove("on"));
+        vBtn.classList.add("on");
+        $("#shopsGrid").classList.toggle("list-view", vBtn.dataset.view === "list");
+      }
+      const sw = e.target.closest("[data-shop-wish]");
+      if (sw) {
+        const on = sw.getAttribute("aria-pressed") === "true";
+        sw.setAttribute("aria-pressed", String(!on));
+        toast(!on ? "Shop saved to favorites ♥" : "Removed from favorites");
+      }
+      const visit = e.target.closest("[data-visit]");
+      if (visit) {
+        const store = getStore();
+        const s = store.shops.find((x) => x.id === visit.dataset.visit);
+        const shopProds = store.products.filter((p) => p.status === "approved" && (p.shopId === s.id || p.shop === s.name));
+        const items = shopProds.length ? shopProds : store.products.filter((p) => p.status === "approved").slice(0, 4);
+        const modal = openModal(`
+          <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem">
+            <div class="shop-mono ${s.color}" style="width:3.2rem;height:3.2rem;font-size:1.1rem">${s.mono}</div>
+            <div><h2>${s.name}</h2><p class="muted">⭐ ${s.rating} (${s.reviews} reviews) • ${s.delivery}</p></div>
+          </div>
+          <div class="grid g2">
+            ${items.map((p) => `
+              <div class="box" style="padding:.75rem;display:flex;gap:.75rem;align-items:center">
+                <img src="${p.img}" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:.6rem">
+                <div style="flex:1"><b style="font-size:.88rem">${p.name}</b><div style="color:var(--purple);font-weight:800">${money(p.price)}</div></div>
+                <button class="btn sm" data-shop-add="${p.id}">Add</button>
+              </div>`).join("")}
+          </div>`);
+        modal.addEventListener("click", (ev) => {
+          const ab = ev.target.closest("[data-shop-add]");
+          if (ab) {
+            const p = getStore().products.find((x) => x.id === Number(ab.dataset.shopAdd));
+            addToCart({ id: p.id, n: p.name, p: p.price, mrp: p.mrp, img: p.img, kind: s.type, meta: `From: ${s.name}` });
+            toast(`${p.name} added from ${s.name} ✓`);
+          }
+        });
+      }
+    });
+
+    document.addEventListener("change", (e) => { if (e.target.closest(".filters-panel, #shopSort")) renderShops(); });
+    document.addEventListener("sn:locchange", renderShops);
+    $("#search")?.addEventListener("input", renderShops);
+    renderShops();
+  }
+
+  // ===== 7. CART PAGE (cart.html) =====
+  if ($("#cartOnlineList")) {
+    let appliedCoupon = null;
+
+    function renderCart() {
+      const cart = getCart();
+      const onItems = cart.map((c, idx) => ({ ...c, idx })).filter((c) => c.kind === "on");
+      const offItems = cart.map((c, idx) => ({ ...c, idx })).filter((c) => c.kind === "off");
+
+      const rowHtml = (i) => {
+        const pct = i.mrp ? Math.round((1 - i.p / i.mrp) * 100) : 35;
+        return `
+          <div class="cart-item" data-idx="${i.idx}">
+            <input type="checkbox" ${i.checked !== false ? "checked" : ""} aria-label="Select item">
+            <img src="${i.img}" alt="${i.n}">
+            <div class="cart-item-info">
+              <h4>${i.n}</h4>
+              <div class="meta">${i.meta || "Size: M"}</div>
+              <span class="pill ${i.kind === "on" ? "green" : "warn"}" style="margin-top:.35rem">${i.kind === "on" ? "In Stock" : "Nearby Shop"}</span>
+            </div>
+            <div class="cart-price">
+              <strong>${money(i.p)}</strong>
+              ${i.mrp ? `<span class="mrp">${money(i.mrp)}</span>` : ""}
+              <span class="pill red">${pct}% OFF</span>
+            </div>
+            <div class="qty-box"><button data-q="-1">−</button><em>${i.q}</em><button data-q="1">+</button></div>
+            <button class="del-btn" data-del="1" aria-label="Remove">🗑</button>
+          </div>`;
+      };
+
+      $("#cartOnlineList").innerHTML = onItems.length ? onItems.map(rowHtml).join("") : `<p class="muted">No online items in cart.</p>`;
+      $("#cartOfflineList").innerHTML = offItems.length ? offItems.map(rowHtml).join("") : `<p class="muted">No nearby shop items in cart.</p>`;
+      $("#onCountBadge").textContent = `${onItems.reduce((s, i) => s + i.q, 0)} Items`;
+      $("#offCountBadge").textContent = `${offItems.reduce((s, i) => s + i.q, 0)} Item${offItems.length === 1 ? "" : "s"}`;
+
+      let onSum = 0, offSum = 0, onQty = 0, offQty = 0;
+      cart.forEach((i) => {
+        if (i.checked === false) return;
+        if (i.kind === "on") { onSum += i.p * i.q; onQty += i.q; }
+        else { offSum += i.p * i.q; offQty += i.q; }
+      });
+      const sub = onSum + offSum;
+      const fee = onQty + offQty > 0 ? 49 : 0;
+      let disc = 0;
+      if (appliedCoupon && sub >= appliedCoupon.minOrder) {
+        disc = appliedCoupon.type === "pct" ? Math.round((sub * appliedCoupon.value) / 100) : appliedCoupon.value;
+      }
+      const total = Math.max(0, sub + fee - disc);
+      $("#sumOnLabel").textContent = `Online Products (${onQty} items)`;
+      $("#sumOffLabel").textContent = `Offline Products (${offQty} items)`;
+      $("#sumOn").textContent = money(onSum);
+      $("#sumOff").textContent = money(offSum);
+      $("#sumFee").textContent = money(fee);
+      $("#sumTotal").textContent = money(total);
+    }
+
+    document.addEventListener("click", (e) => {
+      const row = e.target.closest(".cart-item");
+      if (row) {
+        const idx = Number(row.dataset.idx);
+        const cart = getCart();
+        if (e.target.closest("[data-q]")) {
+          cart[idx].q = Math.max(1, cart[idx].q + Number(e.target.closest("[data-q]").dataset.q));
+          setCart(cart);
+          renderCart();
+        } else if (e.target.closest("[data-del]")) {
+          cart.splice(idx, 1);
+          setCart(cart);
+          renderCart();
+          toast("Item removed from cart");
+        }
+      }
+
+      const addLike = e.target.closest("[data-like-add]");
+      if (addLike) {
+        const [n, p, img] = addLike.dataset.likeAdd.split("|");
+        addToCart({ n, p: Number(p), img, kind: "on", meta: "Trending Pick" });
+        renderCart();
+        toast(`${n} added to cart ✓`);
+      }
+
+      if (e.target.id === "applyCouponBtn") {
+        const code = ($("#couponInput")?.value || "").trim().toUpperCase();
+        const found = getStore().coupons.find((c) => c.code === code && c.active);
+        if (found) {
+          appliedCoupon = found;
+          toast(`Coupon ${found.code} applied ✓`);
+        } else {
+          appliedCoupon = null;
+          toast("Invalid or inactive coupon");
+        }
+        renderCart();
+      }
+
+      if (e.target.id === "checkoutBtn") {
+        const cart = getCart().filter((i) => i.checked !== false);
+        if (!cart.length) { toast("Please select at least 1 item"); return; }
+        const total = $("#sumTotal").textContent;
+        const addrs = load("sn_addresses", DEFAULT_ADDR);
+        const modal = openModal(`
+          <h2>Cashfree Secure Checkout</h2>
+          <p class="muted" style="margin-bottom:1rem">Payable Amount: <b style="color:var(--purple)">${total}</b></p>
+          <form id="checkoutForm">
+            <label class="field">Delivery Address<select id="chkAddr">${addrs.map((a) => `<option>${a.label} — ${a.line}</option>`).join("")}</select></label>
+            <label class="field">Payment Method<select id="chkPay"><option>Cashfree UPI (GPay / PhonePe / Paytm)</option><option>Cashfree Card / NetBanking</option><option>Cash on Delivery (COD)</option></select></label>
+            <button class="btn wide" type="submit">🔒 Pay &amp; Place Order (${total}) →</button>
+          </form>`);
+        $("#checkoutForm", modal).addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          const store = getStore();
+          const newId = "#SN" + Math.floor(100000 + Math.random() * 900000);
+          const amt = Number(total.replace(/[^0-9]/g, ""));
+          const payMode = $("#chkPay", modal).value.includes("COD") ? "COD" : "Cashfree Paid";
+          store.orders.unshift({
+            id: newId,
+            customer: "Rohit Kumar",
+            shop: "StyleNear Fulfilled",
+            date: "Just Now",
+            status: "Preparing",
+            stClass: "preparing",
+            rider: "Unassigned",
+            amount: amt,
+            payment: payMode,
+            returnReq: null,
+            items: cart.map((c) => ({ name: c.n, meta: c.meta, price: c.p, img: c.img }))
+          });
+          // Deduct stock if product id matches
+          cart.forEach((c) => {
+            const p = store.products.find((x) => x.id === c.id || x.name === c.n);
+            if (p) p.stock = Math.max(0, p.stock - c.q);
+          });
+          saveStore(store);
+          setCart(getCart().filter((i) => i.checked === false));
+          closeModal();
+          toast(`Order ${newId} confirmed! Confirmation email queued ✓`);
+          setTimeout(() => { location.href = "track.html"; }, 900);
+        });
+      }
+    });
+
+    document.addEventListener("change", (e) => {
+      if (e.target.matches(".cart-item input[type=checkbox]")) {
+        const idx = Number(e.target.closest(".cart-item").dataset.idx);
+        const cart = getCart();
+        cart[idx].checked = e.target.checked;
+        setCart(cart);
+        renderCart();
+      }
+    });
+    renderCart();
+  }
+
+  // ===== 8. TRACK ORDER PAGE (track.html) =====
+  if ($("#trackOrderId")) {
+    const ord = getStore().orders[0];
+    if (ord) {
+      $("#trackOrderId").textContent = `Order ${ord.id}`;
+      $("#trackDate").textContent = `Ordered on: ${ord.date} • ${ord.payment}`;
+      $("#trackStatus").textContent = `● ${ord.status}`;
+      $("#trackStatus").className = `pill ${statusClass(ord.status) === "delivered" ? "green" : "warn"}`;
+    }
+    let zoom = 1;
+    document.addEventListener("click", (e) => {
+      if (e.target.id === "zoomIn") { zoom = Math.min(1.4, zoom + 0.15); $("#trackMapImg").style.transform = `scale(${zoom})`; }
+      if (e.target.id === "zoomOut") { zoom = Math.max(1, zoom - 0.15); $("#trackMapImg").style.transform = `scale(${zoom})`; }
+      if (e.target.id === "largerMapBtn") {
+        openModal(`<h3>Live Delivery Route — Mangaluru</h3><img src="images/pages/map.jpg" style="width:100%;border-radius:.8rem;margin-top:.8rem">`);
+      }
+      if (e.target.id === "reqReturnBtn") {
+        const modal = openModal(`
+          <h3>Request Return / Exchange</h3>
+          <form id="retForm" style="margin-top:.8rem">
+            <label class="field">Reason<select id="retReason"><option>Size / Fit Issue</option><option>Damaged / Defective Item</option><option>Wrong Item Delivered</option></select></label>
+            <button class="btn wide">Submit Return Request</button>
+          </form>`);
+        $("#retForm", modal).addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          const store = getStore();
+          if (store.orders[0]) store.orders[0].returnReq = $("#retReason", modal).value;
+          saveStore(store);
+          closeModal();
+          toast("Return request sent to Admin for approval ✓");
+        });
+      }
+      if (e.target.dataset.toast) toast(e.target.dataset.toast);
+    });
+  }
+
+  // ===== 9. ACCOUNT PAGE (account.html) =====
+  if ($("#accSidebar")) {
+    function renderAccount() {
+      const store = getStore();
+      const addrs = load("sn_addresses", DEFAULT_ADDR);
+      const wallet = load("sn_wallet", 250);
+      $("#accWalletVal").textContent = money(wallet);
+      $("#accWalletBig").textContent = money(wallet);
+      $("#accWishVal").textContent = getWish().size;
+      $("#accOrdersVal").textContent = store.orders.length;
+
+      $("#accOrdersList").innerHTML = store.orders.slice(0, 4).map((o) => `
+        <div class="cart-item">
+          <img src="${o.items[0]?.img || "images/pages/dress.jpg"}" alt="" style="width:3.4rem;height:3.4rem">
+          <div class="cart-item-info"><h4>${o.id}</h4><div class="meta">${o.date}</div></div>
+          <span class="st ${statusClass(o.status)}">${o.status}</span>
+          <strong>${money(o.amount)}</strong>
+          <a class="btn sm" href="track.html">Track Order</a>
+        </div>`).join("");
+
+      $("#accAddrList").innerHTML = addrs.map((a, idx) => `
+        <div class="box" style="padding:.8rem;margin-bottom:.65rem;background:${a.def ? "#faf7ff" : "#fff"}">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <b>${a.label}</b>
+            ${a.def ? `<span class="pill purple">Default</span>` : `<button class="muted" data-del-addr="${idx}">🗑</button>`}
+          </div>
+          <p class="muted" style="margin-top:.25rem">${a.line}</p>
+        </div>`).join("");
+    }
+
+    document.addEventListener("click", (e) => {
+      const tab = e.target.closest("#accSidebar [data-acc-tab]");
+      if (tab) {
+        $$("#accSidebar [data-acc-tab]").forEach((b) => b.classList.remove("on"));
+        tab.classList.add("on");
+        toast(`Viewing ${tab.textContent.trim()}`);
+      }
+      if (e.target.id === "addAddrBtn") {
+        const modal = openModal(`
+          <h3>Add New Address</h3>
+          <form id="addrForm" style="margin-top:.8rem">
+            <label class="field">Label (Home / Office)<input id="aLabel" required placeholder="Office"></label>
+            <label class="field">Full Address<textarea id="aLine" rows="3" required placeholder="Street, Area, Mangaluru - 575001"></textarea></label>
+            <button class="btn wide">Save Address</button>
+          </form>`);
+        $("#addrForm", modal).addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          const addrs = load("sn_addresses", DEFAULT_ADDR);
+          addrs.push({ label: $("#aLabel", modal).value, line: $("#aLine", modal).value, def: false });
+          save("sn_addresses", addrs);
+          closeModal();
+          renderAccount();
+          toast("New address saved ✓");
+        });
+      }
+      if (e.target.id === "addMoneyBtn") {
+        save("sn_wallet", load("sn_wallet", 250) + 500);
+        renderAccount();
+        toast("₹500 added to StyleNear Wallet ✓");
+      }
+      const delA = e.target.closest("[data-del-addr]");
+      if (delA) {
+        const addrs = load("sn_addresses", DEFAULT_ADDR);
+        addrs.splice(Number(delA.dataset.delAddr), 1);
+        save("sn_addresses", addrs);
+        renderAccount();
+        toast("Address removed");
+      }
+    });
+    renderAccount();
+  }
+
+  // ===== 10. LOGIN + SELLER REGISTRATION (login.html) =====
+  if ($("#loginForm")) {
+    let targetPage = "account.html";
+    document.addEventListener("click", (e) => {
+      const rBtn = e.target.closest(".role-tabs button");
+      if (rBtn) {
+        $$(".role-tabs button").forEach((b) => b.classList.remove("on"));
+        rBtn.classList.add("on");
+        targetPage = rBtn.dataset.target;
+      }
+      if (e.target.id === "togglePwd") {
+        const inp = $("#loginPwd");
+        inp.type = inp.type === "password" ? "text" : "password";
+      }
+      if (e.target.id === "openSellerRegBtn") {
+        const modal = openModal(`
+          <h2>Apply as StyleNear Shop Owner</h2>
+          <p class="muted" style="margin-bottom:1rem">Your shop request goes directly to Admin for KYC &amp; approval.</p>
+          <form id="sellerRegForm">
+            <div class="grid g2" style="gap:.7rem">
+              <label class="field">Shop Name *<input id="srName" required placeholder="e.g. Coastal Wear"></label>
+              <label class="field">Owner Name *<input id="srOwner" required placeholder="e.g. Rahul Shetty"></label>
+              <label class="field">Mobile Number *<input id="srPhone" required placeholder="+91 98450 00000"></label>
+              <label class="field">Email *<input id="srEmail" type="email" required placeholder="shop@domain.com"></label>
+            </div>
+            <div class="grid g2" style="gap:.7rem">
+              <label class="field">Shop Type<select id="srType"><option value="off">Nearby Offline Shop</option><option value="on">Online Warehouse Store</option></select></label>
+              <label class="field">Area / City<input id="srArea" required placeholder="MG Road, Mangaluru (1.1 km)"></label>
+            </div>
+            <label class="field">GSTIN / Shop License No.<input id="srGst" required placeholder="29ABCDE1234F1Z5"></label>
+            <button class="btn wide" type="submit">Submit Shop Request to Admin →</button>
+          </form>`);
+        $("#sellerRegForm", modal).addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          const store = getStore();
+          store.shopRequests.unshift({
+            id: "req" + Date.now(),
+            shopName: $("#srName", modal).value.trim(),
+            owner: $("#srOwner", modal).value.trim(),
+            phone: $("#srPhone", modal).value.trim(),
+            email: $("#srEmail", modal).value.trim(),
+            type: $("#srType", modal).value,
+            area: $("#srArea", modal).value.trim(),
+            gst: $("#srGst", modal).value.trim(),
+            cats: ["Men's Fashion", "Women's Fashion"],
+            status: "pending",
+            date: "Just Now"
+          });
+          saveStore(store);
+          closeModal();
+          toast("Shop request submitted! Admin will review & approve ✓");
+        });
+      }
+      if (e.target.dataset.toast) toast(e.target.dataset.toast);
+    });
+
+    $("#loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      toast("Login successful! Redirecting...");
+      setTimeout(() => { location.href = targetPage; }, 450);
+    });
+  }
+
+  // ===== 11. CONTACT PAGE (contact.html) =====
+  if ($("#contactForm")) {
+    $("#contactForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const store = getStore();
+      const inps = $$("input, textarea", e.target);
+      store.tickets.unshift({
+        id: "TKT-" + Math.floor(100 + Math.random() * 900),
+        name: inps[0].value,
+        email: inps[1].value,
+        message: inps[3].value,
+        status: "Open",
+        date: "Just Now"
+      });
+      saveStore(store);
+      e.target.reset();
+      toast("Support ticket created & email queued ✓");
+    });
+    $("#openGmapBtn")?.addEventListener("click", () => {
+      openModal(`<h3>StyleNear Hub — Mangaluru</h3><p class="muted">2nd Floor, StyleNear Hub, MG Road, Mangaluru - 575001</p><img src="images/pages/cmap.jpg" style="width:100%;border-radius:.8rem;margin-top:.8rem">`);
+    });
+  }
+
+  // ===== 12. SHOP OWNER DASHBOARD (shop-dashboard.html) =====
+  if ($("#shopOrdersTable")) {
+    function renderShopDash() {
+      const store = getStore();
+      const myOrders = store.orders;
+      $("#shopOrdersTable").innerHTML = `<tr><th>Order #</th><th>Customer</th><th>Amount</th><th>Status</th><th>Action</th></tr>` +
+        myOrders.slice(0, 6).map((o) => `
+          <tr>
+            <td>${o.id}</td>
+            <td>${o.customer}</td>
+            <td>${money(o.amount)}</td>
+            <td><span class="st ${statusClass(o.status)}">${o.status}</span></td>
+            <td><button class="btn sm line" data-order-view="${o.id}">View</button></td>
+          </tr>`).join("");
+    }
+
+    document.addEventListener("click", (e) => {
+      const vBtn = e.target.closest("[data-order-view]");
+      if (vBtn) {
+        const store = getStore();
+        const ord = store.orders.find((o) => o.id === vBtn.dataset.orderView);
+        if (!ord) return;
+        const modal = openModal(`
+          <h3>Order ${ord.id} — ${ord.customer}</h3>
+          <p class="muted" style="margin:.4rem 0 1rem">Amount: <b>${money(ord.amount)}</b> • ${ord.payment}</p>
+          <label class="field">Update Order Status<select id="newOrdSt"><option>Preparing</option><option>In Transit</option><option>Delivered</option><option>Cancelled</option></select></label>
+          <button class="btn wide" id="saveOrdSt">Update Status</button>`);
+        $("#newOrdSt", modal).value = ord.status;
+        $("#saveOrdSt", modal).addEventListener("click", () => {
+          ord.status = $("#newOrdSt", modal).value;
+          ord.stClass = statusClass(ord.status);
+          saveStore(store);
+          closeModal();
+          renderShopDash();
+          toast(`${ord.id} updated to ${ord.status} ✓`);
+        });
+      }
+
+      if (e.target.closest("#shopOnlineToggle")) {
+        const store = getStore();
+        const hub = store.shops.find((s) => s.id === "s1");
+        if (hub) {
+          hub.active = !hub.active;
+          saveStore(store);
+          $("#shopOnlineTxt").textContent = hub.active ? "Shop Online" : "Shop Offline";
+          toast(hub.active ? "Fashion Hub is now ONLINE 🟢" : "Fashion Hub is now OFFLINE 🔴");
+        }
+      }
+
+      const qa = e.target.closest("[data-qa]");
+      if (qa) {
+        const type = qa.dataset.qa;
+        if (type === "add") {
+          const modal = openModal(`
+            <h3>Add New Cloth / Product</h3>
+            <p class="muted" style="margin-bottom:.8rem">Submitted products require Admin Approval before going live.</p>
+            <form id="addProdForm">
+              <label class="field">Product Name *<input id="npName" required placeholder="e.g. Linen Casual Shirt"></label>
+              <div class="grid g2" style="gap:.7rem">
+                <label class="field">Selling Price (₹) *<input id="npPrice" type="number" required placeholder="1299"></label>
+                <label class="field">MRP (₹) *<input id="npMrp" type="number" required placeholder="1999"></label>
+              </div>
+              <div class="grid g2" style="gap:.7rem">
+                <label class="field">Category<select id="npCat"><option>Men's Fashion</option><option>Women's Fashion</option><option>Footwear</option><option>Accessories</option></select></label>
+                <label class="field">Stock Qty *<input id="npStock" type="number" required value="15"></label>
+              </div>
+              <button class="btn wide" type="submit">Submit for Admin Approval →</button>
+            </form>`);
+          $("#addProdForm", modal).addEventListener("submit", (ev) => {
+            ev.preventDefault();
+            const store = getStore();
+            store.products.unshift({
+              id: Date.now(),
+              name: $("#npName", modal).value.trim(),
+              price: Number($("#npPrice", modal).value),
+              mrp: Number($("#npMrp", modal).value),
+              stock: Number($("#npStock", modal).value),
+              img: "images/p1.jpg",
+              modes: ["online", "offline"],
+              cat: $("#npCat", modal).value,
+              shopId: "s1",
+              shop: "Fashion Hub",
+              rating: 4.5,
+              status: "pending",
+              featured: false
+            });
+            saveStore(store);
+            closeModal();
+            toast("Cloth submitted! Waiting for Admin approval ✓");
+          });
+        } else if (type === "inventory") {
+          const store = getStore();
+          const myProds = store.products.filter((p) => p.shopId === "s1");
+          openModal(`
+            <h3>Fashion Hub Inventory</h3>
+            <div style="margin-top:.8rem;display:flex;flex-direction:column;gap:.6rem">
+              ${myProds.map((p) => `
+                <div class="box" style="display:flex;align-items:center;justify-content:space-between;padding:.7rem">
+                  <div><b>${p.name}</b><div class="muted">${money(p.price)} • Status: ${p.status}</div></div>
+                  <span class="pill ${p.stock < 5 ? "warn" : "green"}">Stock: ${p.stock}</span>
+                </div>`).join("")}
+            </div>`);
+        } else {
+          toast(`${qa.dataset.qa} opened`);
+        }
+      }
+    });
+    renderShopDash();
+  }
+
+  // ===== 13. ADMIN CONTROL CENTER (admin.html) =====
+  if ($("#adminWorkspace")) {
+    let adminTab = "dashboard";
+
+    function renderAdmin() {
+      const store = getStore();
+      const pendingReqs = store.shopRequests.filter((r) => r.status === "pending");
+      const pendingCloths = store.products.filter((p) => p.status === "pending");
+      const totalRev = store.orders.reduce((s, o) => s + o.amount, 0) + 816764;
+
+      // Update sidebar badges
+      $("#admReqBadge").textContent = pendingReqs.length;
+      $("#admClothBadge").textContent = pendingCloths.length;
+      $("#admOrdBadge").textContent = store.orders.length;
+
+      // Switch active sidebar button
+      $$(".dash-side [data-adm-tab]").forEach((b) => b.classList.toggle("on", b.dataset.admTab === adminTab));
+
+      const ws = $("#adminWorkspace");
+      if (adminTab === "dashboard") {
+        ws.innerHTML = `
+          <div class="box-head" style="margin-bottom:1rem">
+            <div><h1 style="font-size:1.75rem">Admin Control Center</h1><p class="muted">Complete control over Shops, Cloths, Orders, Riders, Coupons &amp; Fraud</p></div>
+            <div style="display:flex;gap:.6rem">
+              <button class="btn sm" data-adm-tab="requests">🏬 Pending Sellers (${pendingReqs.length})</button>
+              <button class="btn sm orange" data-adm-tab="cloths">👕 Pending Cloths (${pendingCloths.length})</button>
+            </div>
+          </div>
+
+          <div class="grid g4" style="margin-bottom:1.1rem">
+            <div class="kpi-card"><div class="kpi-icon" style="background:#eee5ff">🛍</div><div><span class="muted">Total Orders</span><b>${(3245 + store.orders.length).toLocaleString("en-IN")}</b><small>↑ +12%</small></div></div>
+            <div class="kpi-card"><div class="kpi-icon" style="background:#dcf7e8">🏬</div><div><span class="muted">Active Shops</span><b>${store.shops.filter((s) => s.active).length} / ${store.shops.length}</b><small>${pendingReqs.length} pending requests</small></div></div>
+            <div class="kpi-card"><div class="kpi-icon" style="background:#ffead8">👕</div><div><span class="muted">Cloths Catalog</span><b>${store.products.filter((p) => p.status === "approved").length} Live</b><small>${pendingCloths.length} pending approval</small></div></div>
+            <div class="kpi-card"><div class="kpi-icon" style="background:#eee5ff">₹</div><div><span class="muted">Total Revenue</span><b>${money(totalRev)}</b><small>Commission: ${store.commissionRate}%</small></div></div>
+          </div>
+
+          <div class="grid g3" style="grid-template-columns:1.8fr 1fr 1fr;margin-bottom:1.1rem">
+            <section class="box">
+              <div class="box-head">
+                <h3>📊 Sales Overview <span class="muted" id="adminMetricLabel">(Orders)</span></h3>
+                <div class="tabs" id="adminChartTabs"><button class="on" data-metric="(Orders)">Orders</button><button data-metric="(Revenue)">Revenue</button><button data-metric="(Customers)">Customers</button></div>
+              </div>
+              <svg viewBox="0 0 600 185" style="width:100%;height:auto">
+                <line x1="0" y1="45" x2="600" y2="45" stroke="#efe8fc"/><line x1="0" y1="95" x2="600" y2="95" stroke="#efe8fc"/><line x1="0" y1="145" x2="600" y2="145" stroke="#efe8fc"/>
+                <polyline points="20,130 110,95 200,80 300,70 400,78 500,48 580,50" fill="none" stroke="#5a17d6" stroke-width="4" stroke-linecap="round"/>
+                <polyline points="20,155 110,122 200,136 300,120 400,124 500,90 580,108" fill="none" stroke="#f57c1f" stroke-width="4" stroke-linecap="round"/>
+              </svg>
+              <div style="display:flex;justify-content:space-between;font-size:.76rem" class="muted"><span>Apr 20</span><span>Apr 21</span><span>Apr 22</span><span>Apr 23</span><span>Apr 24</span><span>Apr 25</span><span>Apr 26</span></div>
+            </section>
+            <section class="box">
+              <div class="box-head"><h3>🟣 Online vs Offline</h3></div>
+              <div class="pie"></div>
+              <div style="display:flex;justify-content:space-around;font-size:.8rem;font-weight:700"><span>🟣 Online (65%)</span><span>🟠 Offline (35%)</span></div>
+            </section>
+            <section class="box">
+              <div class="box-head"><h3>⚡ Action Queue</h3><span class="pill green">● Live</span></div>
+              <div style="display:flex;flex-direction:column;gap:.75rem;font-size:.82rem">
+                <div><b>🏬 ${pendingReqs.length} Seller Request(s)</b><div class="muted">Waiting for KYC approval</div></div>
+                <div><b>👕 ${pendingCloths.length} New Cloth(s)</b><div class="muted">Waiting for catalog approval</div></div>
+                <div><b>🎫 ${store.tickets.length} Support Ticket(s)</b><div class="muted">Open customer queries</div></div>
+                <div><b>🛡 ${store.customers.filter((c) => c.risk !== "Low").length} Fraud Alert(s)</b><div class="muted">High COD return rate</div></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="grid g2">
+            <section class="box">
+              <div class="box-head"><h3>🛒 Recent Orders</h3><button class="btn sm line" data-adm-tab="orders">Manage All →</button></div>
+              <div class="scroll-table"><table class="sn-table"><tr><th>Order ID</th><th>Customer</th><th>Rider</th><th>Amount</th><th>Status</th></tr>
+                ${store.orders.slice(0, 4).map((o) => `<tr><td>${o.id}</td><td>${o.customer}</td><td>${o.rider}</td><td>${money(o.amount)}</td><td><span class="st ${statusClass(o.status)}">${o.status}</span></td></tr>`).join("")}
+              </table></div>
+            </section>
+            <section class="box">
+              <div class="box-head"><h3>🏬 Top Shop Performance</h3><button class="btn sm line" data-adm-tab="shops">Control Shops →</button></div>
+              <div class="scroll-table"><table class="sn-table"><tr><th>Shop</th><th>Orders</th><th>Sales</th><th>Status</th></tr>
+                ${store.shops.slice(0, 4).map((s) => `<tr><td><img class="thumb" src="${s.img}" alt="">${s.name}</td><td>${s.orders}</td><td>${money(s.sales)}</td><td><span class="st ${s.active ? "delivered" : "cancelled"}">${s.active ? "Active" : "Suspended"}</span></td></tr>`).join("")}
+              </table></div>
+            </section>
+          </div>`;
+      } else if (adminTab === "requests") {
+        ws.innerHTML = `
+          <div class="box-head"><h2>🏬 New Shop Owner Requests (${pendingReqs.length} Pending)</h2></div>
+          <div class="grid g2">
+            ${store.shopRequests.map((r) => `
+              <article class="box">
+                <div class="box-head"><h3>${r.shopName}</h3><span class="st ${statusClass(r.status === "approved" ? "Approved" : r.status === "rejected" ? "Rejected" : "Preparing")}">${r.status.toUpperCase()}</span></div>
+                <p class="muted">Owner: <b>${r.owner}</b> • ${r.phone} • ${r.email}</p>
+                <p class="muted" style="margin:.35rem 0">Type: <b>${r.type === "off" ? "Nearby Offline Shop" : "Online Store"}</b> • Area: <b>${r.area}</b></p>
+                <p class="muted" style="margin-bottom:.9rem">GSTIN: <b>${r.gst}</b> • Requested: ${r.date}</p>
+                ${r.status === "pending" ? `
+                  <div style="display:flex;gap:.6rem">
+                    <button class="btn sm" data-approve-req="${r.id}">✓ Approve &amp; Publish Shop</button>
+                    <button class="btn sm line" data-reject-req="${r.id}" style="color:var(--danger)">✕ Reject</button>
+                  </div>` : `<span class="muted">Processed</span>`}
+              </article>`).join("")}
+          </div>`;
+      } else if (adminTab === "shops") {
+        ws.innerHTML = `
+          <div class="box-head"><h2>🏬 All Shops Control (${store.shops.length})</h2><button class="btn sm" data-adm-tab="requests">+ View Seller Requests</button></div>
+          <div class="box scroll-table">
+            <table class="sn-table">
+              <tr><th>Shop</th><th>Owner</th><th>Type</th><th>Orders</th><th>Sales</th><th>Status</th><th>Admin Control</th></tr>
+              ${store.shops.map((s) => `
+                <tr>
+                  <td><img class="thumb" src="${s.img}" alt="">${s.name}</td>
+                  <td>${s.owner}</td>
+                  <td>${s.type === "off" ? "Nearby Shop" : "Online Store"}</td>
+                  <td>${s.orders}</td>
+                  <td>${money(s.sales)}</td>
+                  <td><span class="st ${s.active ? "delivered" : "cancelled"}">${s.active ? "Active" : "Suspended"}</span></td>
+                  <td><button class="btn sm line" data-toggle-shop="${s.id}">${s.active ? "Suspend" : "Activate"}</button></td>
+                </tr>`).join("")}
+            </table>
+          </div>`;
+      } else if (adminTab === "cloths") {
+        ws.innerHTML = `
+          <div class="box-head"><h2>👕 Cloths &amp; Products Moderation (${store.products.length})</h2><button class="btn sm" id="admAddClothBtn">+ Add Cloth Directly</button></div>
+          <div class="box scroll-table">
+            <table class="sn-table">
+              <tr><th>Cloth</th><th>Shop</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Admin Action</th></tr>
+              ${store.products.map((p) => `
+                <tr>
+                  <td><img class="thumb" src="${p.img}" alt="">${p.name}</td>
+                  <td>${p.shop}</td>
+                  <td>${p.cat}</td>
+                  <td>${money(p.price)} <span class="muted" style="text-decoration:line-through">${money(p.mrp)}</span></td>
+                  <td>${p.stock}</td>
+                  <td><span class="st ${statusClass(p.status === "approved" ? "Delivered" : p.status === "hidden" ? "Cancelled" : "Preparing")}">${p.status.toUpperCase()}</span></td>
+                  <td style="display:flex;gap:.4rem">
+                    ${p.status !== "approved" ? `<button class="btn sm" data-cloth-act="approve" data-pid="${p.id}">Approve</button>` : `<button class="btn sm line" data-cloth-act="hide" data-pid="${p.id}">Hide</button>`}
+                    <button class="btn sm line" data-cloth-edit="${p.id}">Edit Price/Stock</button>
+                  </td>
+                </tr>`).join("")}
+            </table>
+          </div>`;
+      } else if (adminTab === "orders") {
+        ws.innerHTML = `
+          <div class="box-head"><h2>🛒 Orders, Riders &amp; Returns Control</h2></div>
+          <div class="box scroll-table">
+            <table class="sn-table">
+              <tr><th>Order ID</th><th>Customer</th><th>Payment</th><th>Amount</th><th>Rider</th><th>Status</th><th>Control</th></tr>
+              ${store.orders.map((o) => `
+                <tr>
+                  <td>${o.id}</td>
+                  <td>${o.customer}${o.returnReq ? `<div style="color:var(--danger);font-size:.74rem">Return: ${o.returnReq}</div>` : ""}</td>
+                  <td>${o.payment}</td>
+                  <td>${money(o.amount)}</td>
+                  <td>${o.rider}</td>
+                  <td><span class="st ${statusClass(o.status)}">${o.status}</span></td>
+                  <td><button class="btn sm line" data-adm-ord="${o.id}">Manage</button></td>
+                </tr>`).join("")}
+            </table>
+          </div>`;
+      } else if (adminTab === "coupons") {
+        ws.innerHTML = `
+          <div class="box-head"><h2>🏷 Coupons &amp; Platform Commission</h2><button class="btn sm" id="addCouponBtn">+ Create Coupon</button></div>
+          <div class="grid g2">
+            <section class="box">
+              <h3>Active Promo Coupons</h3>
+              ${store.coupons.map((c, idx) => `
+                <div class="cart-item">
+                  <div class="cart-item-info"><h4>${c.code}</h4><div class="meta">Flat ${money(c.value)} OFF • Min Order ${money(c.minOrder)}</div></div>
+                  <span class="st ${c.active ? "delivered" : "cancelled"}">${c.active ? "Active" : "Disabled"}</span>
+                  <button class="btn sm line" data-toggle-cpn="${idx}">${c.active ? "Disable" : "Enable"}</button>
+                </div>`).join("")}
+            </section>
+            <section class="box">
+              <h3>Platform Commission &amp; Delivery Fee</h3>
+              <label class="field" style="margin-top:.8rem">Marketplace Commission (%)<input id="commInp" type="number" value="${store.commissionRate}" min="0" max="40"></label>
+              <button class="btn sm" id="saveCommBtn">Save Commission Rate</button>
+            </section>
+          </div>`;
+      } else if (adminTab === "customers") {
+        ws.innerHTML = `
+          <div class="box-head"><h2>🛡 Customers, Fraud Monitor &amp; Support Tickets</h2></div>
+          <div class="grid g2">
+            <section class="box scroll-table">
+              <h3>Customer Risk &amp; Fraud Monitor</h3>
+              <table class="sn-table">
+                <tr><th>Customer</th><th>Orders</th><th>Returns</th><th>Risk</th><th>Action</th></tr>
+                ${store.customers.map((c) => `
+                  <tr>
+                    <td>${c.name}<div class="muted" style="font-size:.74rem">${c.phone}</div></td>
+                    <td>${c.orders}</td>
+                    <td>${c.returns}</td>
+                    <td><span class="st ${c.risk === "Low" ? "delivered" : "cancelled"}">${c.risk}</span></td>
+                    <td><button class="btn sm line" data-block-cust="${c.id}">${c.blocked ? "Unblock" : "Block COD"}</button></td>
+                  </tr>`).join("")}
+              </table>
+            </section>
+            <section class="box">
+              <h3>🎧 Support Tickets</h3>
+              ${store.tickets.map((t) => `
+                <div class="box" style="margin-bottom:.65rem;padding:.8rem">
+                  <div style="display:flex;justify-content:space-between"><b>${t.id} — ${t.name}</b><span class="st ${t.status === "Resolved" ? "delivered" : "out"}">${t.status}</span></div>
+                  <p class="muted" style="margin:.35rem 0">${t.message}</p>
+                  ${t.status !== "Resolved" ? `<button class="btn sm line" data-resolve-tkt="${t.id}">Mark Resolved ✓</button>` : ""}
+                </div>`).join("")}
+            </section>
+          </div>`;
+      }
+    }
+
+    document.addEventListener("click", (e) => {
+      const tabBtn = e.target.closest("[data-adm-tab]");
+      if (tabBtn) { adminTab = tabBtn.dataset.admTab; renderAdmin(); return; }
+
+      const ct = e.target.closest("#adminChartTabs button");
+      if (ct) {
+        $$("#adminChartTabs button").forEach((b) => b.classList.remove("on"));
+        ct.classList.add("on");
+        $("#adminMetricLabel").textContent = ct.dataset.metric;
+      }
+
+      const appReq = e.target.closest("[data-approve-req]");
+      if (appReq) {
+        const store = getStore();
+        const r = store.shopRequests.find((x) => x.id === appReq.dataset.approveReq);
+        if (r) {
+          r.status = "approved";
+          store.shops.unshift({
+            id: "s_" + Date.now(),
+            name: r.shopName,
+            owner: r.owner,
+            mono: r.shopName.slice(0, 2).toUpperCase(),
+            color: r.type === "off" ? "orange" : "purple",
+            type: r.type,
+            rating: 4.5,
+            reviews: "New",
+            dist: r.type === "off" ? 1.5 : 0,
+            delivery: r.type === "off" ? r.area : "Fast Delivery (2–5 days)",
+            img: "images/pages/s1.jpg",
+            cats: ["Men", "Women"],
+            fullCats: r.cats,
+            active: true,
+            sales: 0,
+            orders: 0
+          });
+          saveStore(store);
+          renderAdmin();
+          toast(`${r.shopName} approved & live on Shops page ✓`);
+        }
+      }
+
+      const rejReq = e.target.closest("[data-reject-req]");
+      if (rejReq) {
+        const store = getStore();
+        const r = store.shopRequests.find((x) => x.id === rejReq.dataset.rejectReq);
+        if (r) { r.status = "rejected"; saveStore(store); renderAdmin(); toast(`${r.shopName} rejected`); }
+      }
+
+      const togShop = e.target.closest("[data-toggle-shop]");
+      if (togShop) {
+        const store = getStore();
+        const s = store.shops.find((x) => x.id === togShop.dataset.toggleShop);
+        if (s) { s.active = !s.active; saveStore(store); renderAdmin(); toast(`${s.name} ${s.active ? "Activated" : "Suspended"}`); }
+      }
+
+      const cAct = e.target.closest("[data-cloth-act]");
+      if (cAct) {
+        const store = getStore();
+        const p = store.products.find((x) => x.id === Number(cAct.dataset.pid));
+        if (p) {
+          p.status = cAct.dataset.clothAct === "approve" ? "approved" : "hidden";
+          saveStore(store);
+          renderAdmin();
+          toast(`${p.name} is now ${p.status.toUpperCase()} ✓`);
+        }
+      }
+
+      const cEdit = e.target.closest("[data-cloth-edit]");
+      if (cEdit) {
+        const store = getStore();
+        const p = store.products.find((x) => x.id === Number(cEdit.dataset.clothEdit));
+        if (!p) return;
+        const modal = openModal(`
+          <h3>Edit Cloth — ${p.name}</h3>
+          <form id="editClothForm" style="margin-top:.8rem">
+            <label class="field">Selling Price (₹)<input id="ecPrice" type="number" value="${p.price}" required></label>
+            <label class="field">Stock Qty<input id="ecStock" type="number" value="${p.stock}" required></label>
+            <button class="btn wide">Save Changes</button>
+          </form>`);
+        $("#editClothForm", modal).addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          p.price = Number($("#ecPrice", modal).value);
+          p.stock = Number($("#ecStock", modal).value);
+          saveStore(store);
+          closeModal();
+          renderAdmin();
+          toast(`${p.name} updated ✓`);
+        });
+      }
+
+      if (e.target.id === "admAddClothBtn") {
+        const modal = openModal(`
+          <h3>Add Cloth to Platform</h3>
+          <form id="admAddForm" style="margin-top:.8rem">
+            <label class="field">Cloth Name *<input id="acName" required placeholder="e.g. Denim Jacket"></label>
+            <div class="grid g2" style="gap:.7rem">
+              <label class="field">Price (₹) *<input id="acPrice" type="number" required value="1499"></label>
+              <label class="field">Stock *<input id="acStock" type="number" required value="20"></label>
+            </div>
+            <label class="field">Category<select id="acCat"><option>Men's Fashion</option><option>Women's Fashion</option><option>Footwear</option></select></label>
+            <button class="btn wide">Publish Immediately ✓</button>
+          </form>`);
+        $("#admAddForm", modal).addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          const store = getStore();
+          store.products.unshift({
+            id: Date.now(),
+            name: $("#acName", modal).value.trim(),
+            price: Number($("#acPrice", modal).value),
+            mrp: Math.round(Number($("#acPrice", modal).value) * 1.4),
+            stock: Number($("#acStock", modal).value),
+            img: "images/p4.jpg",
+            modes: ["online", "offline"],
+            cat: $("#acCat", modal).value,
+            shopId: "s0",
+            shop: "StyleHub Fashion",
+            rating: 4.7,
+            status: "approved",
+            featured: true
+          });
+          saveStore(store);
+          closeModal();
+          renderAdmin();
+          toast("New cloth published live ✓");
+        });
+      }
+
+      const mngOrd = e.target.closest("[data-adm-ord]");
+      if (mngOrd) {
+        const store = getStore();
+        const o = store.orders.find((x) => x.id === mngOrd.dataset.admOrd);
+        if (!o) return;
+        const modal = openModal(`
+          <h3>Manage Order ${o.id}</h3>
+          <p class="muted" style="margin-bottom:.8rem">${o.customer} • ${money(o.amount)} • ${o.payment}</p>
+          <label class="field">Assign Rider<select id="aoRider"><option>Arjun</option><option>Rahul</option><option>Vikram</option><option>Unassigned</option></select></label>
+          <label class="field">Order Status<select id="aoStat"><option>Preparing</option><option>Shipped</option><option>Out for Delivery</option><option>Delivered</option><option>Cancelled</option></select></label>
+          <button class="btn wide" id="aoSave">Save &amp; Notify Customer</button>`);
+        $("#aoRider", modal).value = o.rider;
+        $("#aoStat", modal).value = o.status;
+        $("#aoSave", modal).addEventListener("click", () => {
+          o.rider = $("#aoRider", modal).value;
+          o.status = $("#aoStat", modal).value;
+          o.stClass = statusClass(o.status);
+          saveStore(store);
+          closeModal();
+          renderAdmin();
+          toast(`${o.id} updated ✓`);
+        });
+      }
+
+      if (e.target.id === "addCouponBtn") {
+        const modal = openModal(`
+          <h3>Create Promo Coupon</h3>
+          <form id="cpnForm" style="margin-top:.8rem">
+            <label class="field">Coupon Code *<input id="cpCode" required placeholder="FESTIVE200"></label>
+            <label class="field">Discount Amount (₹) *<input id="cpVal" type="number" required value="200"></label>
+            <label class="field">Min Order (₹) *<input id="cpMin" type="number" required value="999"></label>
+            <button class="btn wide">Activate Coupon</button>
+          </form>`);
+        $("#cpnForm", modal).addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          const store = getStore();
+          store.coupons.push({ code: $("#cpCode", modal).value.trim().toUpperCase(), type: "flat", value: Number($("#cpVal", modal).value), minOrder: Number($("#cpMin", modal).value), active: true });
+          saveStore(store);
+          closeModal();
+          renderAdmin();
+          toast("New coupon activated ✓");
+        });
+      }
+
+      const togCpn = e.target.closest("[data-toggle-cpn]");
+      if (togCpn) {
+        const store = getStore();
+        const c = store.coupons[Number(togCpn.dataset.toggleCpn)];
+        if (c) { c.active = !c.active; saveStore(store); renderAdmin(); toast(`Coupon ${c.code} ${c.active ? "Enabled" : "Disabled"}`); }
+      }
+
+      if (e.target.id === "saveCommBtn") {
+        const store = getStore();
+        store.commissionRate = Number($("#commInp").value || 10);
+        saveStore(store);
+        toast(`Commission updated to ${store.commissionRate}% ✓`);
+      }
+
+      const blk = e.target.closest("[data-block-cust]");
+      if (blk) {
+        const store = getStore();
+        const c = store.customers.find((x) => x.id === blk.dataset.blockCust);
+        if (c) { c.blocked = !c.blocked; saveStore(store); renderAdmin(); toast(`${c.name} COD ${c.blocked ? "Blocked" : "Unblocked"}`); }
+      }
+
+      const resTkt = e.target.closest("[data-resolve-tkt]");
+      if (resTkt) {
+        const store = getStore();
+        const t = store.tickets.find((x) => x.id === resTkt.dataset.resolveTkt);
+        if (t) { t.status = "Resolved"; saveStore(store); renderAdmin(); toast(`${t.id} resolved ✓`); }
+      }
+    });
+
+    renderAdmin();
+  }
+
+  syncBadges();
+})();

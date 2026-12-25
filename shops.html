@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Discover Amazing Shops - StyleNear</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-hanger" viewBox="0 0 72 52"><path d="M28 12a8 8 0 1 1 11 7.4c-2 .9-3 2-3 4.6V27M36 27 6 42c-4 2-3 6 1 6h58c4 0 5-4 1-6L36 27Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1a9 9 0 0 0-9 9c0 6.5 9 13 9 13s9-6.5 9-13a9 9 0 0 0-9-9Zm0 12.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15Zm5.5 13 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21S3 14.8 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 14.8 12 21 12 21Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M2 3h3l2.5 12h11L21 7H6M9 20h.01M17 20h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="header">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+  <a class="logo" href="index.html">
+    <svg><use href="#i-hanger"/></svg>
+    <span><b>StyleNear</b><small>Shop Local. Get More.</small></span>
+  </a>
+  <label class="location">
+    <svg class="pin"><use href="#i-pin"/></svg>
+    <select id="citySelect" aria-label="Location">
+      <option value="mgroad">MG Road, Mangaluru</option>
+      <option value="kankanady">Kankanady, Mangaluru</option>
+      <option value="hampankatta">Hampankatta, Mangaluru</option>
+      <option value="kadri">Kadri, Mangaluru</option>
+      <option value="gps">📍 Use My GPS</option>
+    </select>
+    <svg class="chev"><use href="#i-down"/></svg>
+  </label>
+  <label class="search">
+    <svg><use href="#i-search"/></svg>
+    <input id="search" type="search" placeholder="Search for shops, products...">
+  </label>
+  <nav class="nav" id="nav">
+    <a href="index.html">Home</a>
+    <a href="shops.html" class="active">Shops</a>
+    <a href="index.html#categories">Categories <svg><use href="#i-down"/></svg></a>
+    <a href="index.html#offers">Offers <svg><use href="#i-down"/></svg></a>
+    <a href="track.html">Track Order</a>
+  </nav>
+  <div class="actions">
+    <button class="icon-btn" aria-label="Wishlist" onclick="location.href='account.html'"><svg class="outline"><use href="#i-heart"/></svg><em id="wishCount" hidden>0</em></button>
+    <button class="icon-btn" aria-label="Cart" onclick="location.href='cart.html'"><svg><use href="#i-cart"/></svg><em id="cartCount">3</em></button>
+    <button class="btn account-pill" onclick="location.href='account.html'"><img class="nav-avatar" src="images/pages/avatar.jpg" alt=""><span>My Account</span><svg class="chev"><use href="#i-down"/></svg></button>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <section class="page-hero">
+    <div class="hero-copy">
+      <h1>Discover Amazing Shops</h1>
+      <p>Shop from nearby local stores or explore online brands</p>
+      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:.9rem">
+        <span class="pill" style="background:rgba(255,255,255,.18);color:#fff">📍 Mangaluru</span>
+        <div class="hero-toggle">
+          <button data-smode="all" aria-pressed="true">🌐 All Shops</button>
+          <button data-smode="on" aria-pressed="false">Online (Warehouse)</button>
+          <button class="off-btn" data-smode="off" aria-pressed="false">🏬 Offline (Nearby)</button>
+        </div>
+      </div>
+    </div>
+    <img class="hero-bg" src="images/pages/shops-hero.jpg" alt="Discover StyleNear Shops">
+  </section>
+
+  <div class="grid side-l">
+    <aside class="box filters-panel">
+      <div class="box-head"><h3>🏬 Filter Shops</h3></div>
+      <div class="filter-group">
+        <h4>Shop Type</h4>
+        <div class="check-list">
+          <label><input type="checkbox" name="stype" value="all" checked> All Shops (Online + Offline)</label>
+          <label><input type="checkbox" name="stype" value="on"> Online Stores</label>
+          <label><input type="checkbox" name="stype" value="off"> Nearby Shops</label>
+        </div>
+      </div>
+      <div class="filter-group">
+        <h4>📍 Rating</h4>
+        <div class="check-list">
+          <label><input type="radio" name="srate" value="0" checked> Any Rating</label>
+          <label><input type="radio" name="srate" value="4.5"> ⭐ 4.5 &amp; Above</label>
+          <label><input type="radio" name="srate" value="4.0"> ⭐ 4.0 &amp; Above</label>
+          <label><input type="radio" name="srate" value="3.5"> ⭐ 3.5 &amp; Above</label>
+        </div>
+      </div>
+      <div class="filter-group">
+        <h4>Distance (Nearby Shops)</h4>
+        <div class="check-list">
+          <label><input type="radio" name="sdist" value="99" checked> Any Distance</label>
+          <label><input type="radio" name="sdist" value="1"> Within 1 km</label>
+          <label><input type="radio" name="sdist" value="3"> 1 – 3 km</label>
+          <label><input type="radio" name="sdist" value="5"> 3 – 5 km</label>
+        </div>
+      </div>
+      <div class="filter-group">
+        <h4>👗 Categories</h4>
+        <div class="check-list">
+          <label><input type="checkbox" name="scat" value="Men's Fashion"> Men's Fashion</label>
+          <label><input type="checkbox" name="scat" value="Women's Fashion"> Women's Fashion</label>
+          <label><input type="checkbox" name="scat" value="Kids Fashion"> Kids Fashion</label>
+          <label><input type="checkbox" name="scat" value="Footwear"> Footwear</label>
+          <label><input type="checkbox" name="scat" value="Accessories"> Accessories</label>
+        </div>
+      </div>
+    </aside>
+
+    <div>
+      <div class="shops-bar">
+        <b id="shopsCount">Showing 1–8 of 8 Shops</b>
+        <div class="sort-wrap">
+          <select id="shopSort" aria-label="Sort shops">
+            <option value="pop">Sort By: Popularity</option>
+            <option value="rate">Rating: High to Low</option>
+            <option value="dist">Nearest First</option>
+          </select>
+          <div class="view-btns">
+            <button class="on" data-view="grid" aria-label="Grid View">⊞</button>
+            <button data-view="list" aria-label="List View">☰</button>
+          </div>
+        </div>
+      </div>
+      <div class="shops-grid" id="shopsGrid"></div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>

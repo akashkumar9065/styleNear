@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Track Your Order - StyleNear</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-hanger" viewBox="0 0 72 52"><path d="M28 12a8 8 0 1 1 11 7.4c-2 .9-3 2-3 4.6V27M36 27 6 42c-4 2-3 6 1 6h58c4 0 5-4 1-6L36 27Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1a9 9 0 0 0-9 9c0 6.5 9 13 9 13s9-6.5 9-13a9 9 0 0 0-9-9Zm0 12.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15Zm5.5 13 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21S3 14.8 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 14.8 12 21 12 21Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M2 3h3l2.5 12h11L21 7H6M9 20h.01M17 20h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="header">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+  <a class="logo" href="index.html">
+    <svg><use href="#i-hanger"/></svg>
+    <span><b>StyleNear</b><small>Shop Local. Get More.</small></span>
+  </a>
+  <label class="location">
+    <svg class="pin"><use href="#i-pin"/></svg>
+    <select aria-label="City"><option>Mangaluru</option></select>
+    <svg class="chev"><use href="#i-down"/></svg>
+  </label>
+  <label class="search">
+    <svg><use href="#i-search"/></svg>
+    <input id="search" type="search" placeholder="Search for products, shops...">
+  </label>
+  <nav class="nav" id="nav">
+    <a href="index.html">Home</a>
+    <a href="shops.html">Shops</a>
+    <a href="index.html#categories">Categories <svg><use href="#i-down"/></svg></a>
+    <a href="index.html#offers">Offers <svg><use href="#i-down"/></svg></a>
+    <a href="track.html" class="active">Track Order</a>
+  </nav>
+  <div class="actions">
+    <button class="icon-btn" aria-label="Wishlist" onclick="location.href='account.html'"><svg class="outline"><use href="#i-heart"/></svg><em id="wishCount" hidden>0</em></button>
+    <button class="icon-btn" aria-label="Cart" onclick="location.href='cart.html'"><svg><use href="#i-cart"/></svg><em id="cartCount">3</em></button>
+    <button class="btn account-pill" onclick="location.href='account.html'"><img class="nav-avatar" src="images/pages/avatar.jpg" alt=""><span>My Account</span><svg class="chev"><use href="#i-down"/></svg></button>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <section class="page-hero soft">
+    <div class="hero-copy">
+      <h1>🛍 Track Your Order</h1>
+      <p>Real-time updates on your delivery</p>
+    </div>
+    <div class="hero-script" style="color:var(--purple)">Your Order<br>is on the Way!</div>
+    <img class="hero-bg" src="images/pages/track-hero.jpg" alt="Track Order">
+  </section>
+
+  <section class="box" style="margin-bottom:1.1rem">
+    <div class="box-head">
+      <div>
+        <h2 id="trackOrderId" style="font-size:1.3rem">Order #SN123456</h2>
+        <p class="muted" id="trackDate">Ordered on: Apr 26, 2025 • 11:24 AM</p>
+      </div>
+      <span class="pill green" id="trackStatus">● Out for Delivery</span>
+    </div>
+
+    <ol class="steps-track">
+      <li class="done"><b>Order Placed</b>11:24 AM</li>
+      <li class="done"><b>Preparing</b>11:40 AM</li>
+      <li class="done"><b>Out for Delivery</b>12:20 PM</li>
+      <li><b>Delivered</b>ETA: 12:45 PM</li>
+    </ol>
+
+    <div class="grid side-r">
+      <div class="map-wrap">
+        <img id="trackMapImg" src="images/pages/map.jpg" alt="Live delivery route map" style="transition:transform .2s">
+        <div class="map-chip live">📍 Live Location <span style="color:var(--green)">• Updated 1 min ago</span></div>
+        <div class="map-chip rider-top">
+          <img src="images/pages/avatar.jpg" alt="Rider Arjun">
+          <div><b>Rider: Arjun</b><div style="color:var(--purple);font-size:.76rem">ETA: 15 min</div></div>
+        </div>
+        <div class="map-chip rider-bot">🛵 <b>Rider: Arjun</b> <span class="muted">⭐ 4.8 (1.2k deliveries)</span></div>
+        <div class="map-zoom">
+          <button id="zoomIn" aria-label="Zoom In">+</button>
+          <button id="zoomOut" aria-label="Zoom Out">−</button>
+        </div>
+        <button class="btn sm map-larger" id="largerMapBtn">View Larger Map →</button>
+      </div>
+
+      <div class="box" style="background:#faf8ff">
+        <div class="box-head"><h3>🕒 Order Timeline</h3></div>
+        <ul class="timeline">
+          <li><span class="tl-dot">✓</span><div><b>Order Placed</b><div class="muted">Apr 26, 11:24 AM — Order confirmed</div></div></li>
+          <li><span class="tl-dot">✓</span><div><b>Preparing Your Order</b><div class="muted">Apr 26, 11:40 AM — Packed by shop</div></div></li>
+          <li><span class="tl-dot active">🚚</span><div><b>Out for Delivery</b><div class="muted">Apr 26, 12:20 PM — Rider is on the way</div></div></li>
+          <li><span class="tl-dot pending">•</span><div><b>Delivered</b><div class="muted">ETA: 12:45 PM — Enjoy your order!</div></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid side-r">
+    <section class="box">
+      <div class="box-head"><h3>🛍 Order Items (2)</h3></div>
+      <div class="grid g2">
+        <div class="box" style="display:flex;gap:.85rem;align-items:center;padding:.8rem">
+          <img src="images/pages/dress.jpg" alt="" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:.6rem">
+          <div><b>Women's Fashion Dress</b><div class="muted">Size: M | Color: Purple</div><strong style="color:var(--purple)">₹1,499</strong></div>
+        </div>
+        <div class="box" style="display:flex;gap:.85rem;align-items:center;padding:.8rem">
+          <img src="images/pages/shoe.jpg" alt="" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:.6rem">
+          <div><b>Men's White Sneakers</b><div class="muted">Size: 9 | Brand: Nike</div><strong style="color:var(--purple)">₹2,499</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div class="box" style="background:linear-gradient(120deg,#fff3e8,#ffe6d1);display:flex;align-items:center;justify-content:space-between;gap:1rem">
+        <div>
+          <b>👑 Need Help?</b>
+          <p class="muted" style="margin:.2rem 0 .65rem">Get support for your order</p>
+          <a class="btn sm line" href="contact.html">Contact Support →</a>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.6rem">
+        <button class="btn wide" id="reqReturnBtn">Request Return</button>
+        <button class="btn line wide" data-toast="Order is already out for delivery">✕ Cancel Order</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>
