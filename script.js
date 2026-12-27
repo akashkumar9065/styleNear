@@ -1476,27 +1476,37 @@
 
     function renderAdmin() {
       const ws = $("#adminWorkspace");
-      if (!isOdpUnlocked()) {
+      const until = Number(localStorage.getItem("sn_admin_odp_until") || 0);
+      if (until <= Date.now()) {
         if ($(".dash-side")) $(".dash-side").hidden = true;
         if ($(".dash-topbar")) $(".dash-topbar").hidden = true;
+        if ($("#odpLivePill")) $("#odpLivePill").hidden = true;
         ws.innerHTML = `
-          <div class="box" style="max-width:30rem;margin:4rem auto;padding:2rem">
-            <div style="text-align:center;margin-bottom:1.2rem">
-              <h2>🔐 Admin One-Day Password (ODP)</h2>
-              <p class="muted" style="margin-top:.4rem">Send a 6-digit One-Day Password (valid 24 hrs) to Admin Gmail to unlock the dashboard.</p>
+          <div class="odp-portal">
+            <div class="odp-card">
+              <svg style="width:3rem;height:2.2rem;color:var(--purple);margin:0 auto .5rem"><use href="#i-hanger"/></svg>
+              <div><span class="pill soft">🛡 24-Hour One-Day Password (ODP)</span></div>
+              <h2 style="font-size:1.5rem;margin:.65rem 0 .25rem">Verify Admin Access</h2>
+              <p class="muted" style="margin-bottom:1.1rem">Step 1: Send a 6-digit ODP to Admin Gmail. Step 2: Enter it below.</p>
+              <button type="button" id="sendOdpBtn" class="btn line wide">📧 Send ODP to Admin Gmail</button>
+              <form id="odpVerifyForm">
+                <div class="otp-boxes" id="otpBoxes">
+                  ${[0, 1, 2, 3, 4, 5].map((i) => `<input type="text" inputmode="numeric" maxlength="1" aria-label="Digit ${i + 1}" required>`).join("")}
+                </div>
+                <button class="btn wide" id="verifyOdpBtn" type="submit">🔓 Verify &amp; Unlock Dashboard →</button>
+              </form>
+              <a href="index.html" class="muted" style="display:inline-block;margin-top:1rem;font-size:.82rem;font-weight:700">← Back to Storefront</a>
             </div>
-            <button type="button" id="sendOdpBtn" class="btn line wide" style="margin-bottom:1rem">📧 Send ODP to Admin Gmail</button>
-            <form id="odpVerifyForm">
-              <label class="field">Enter 6-Digit ODP Code *
-                <input id="odpCodeInp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="123456" style="text-align:center;font-size:1.3rem;letter-spacing:6px;font-weight:800">
-              </label>
-              <button class="btn wide" id="verifyOdpBtn" type="submit">🔓 Unlock Admin Dashboard →</button>
-            </form>
           </div>`;
         return;
       }
       if ($(".dash-side")) $(".dash-side").hidden = false;
       if ($(".dash-topbar")) $(".dash-topbar").hidden = false;
+      if ($("#odpLivePill")) {
+        const hrs = Math.max(1, Math.ceil((until - Date.now()) / 3600000));
+        $("#odpLivePill").hidden = false;
+        $("#odpLivePill").textContent = `● ODP Active • ${hrs}h left`;
+      }
 
       const store = getStore();
       const pendingReqs = store.shopRequests.filter((r) => r.status === "pending");
@@ -1521,11 +1531,20 @@
           </div>
 
           <div class="grid g4" style="margin-bottom:1.1rem">
-            <div class="kpi-card"><div class="kpi-icon" style="background:#eee5ff">🛍</div><div><span class="muted">Live Orders</span><b>${store.orders.length}</b><small>Real-time</small></div></div>
-            <div class="kpi-card"><div class="kpi-icon" style="background:#dcf7e8">🏬</div><div><span class="muted">Active Shops</span><b>${store.shops.filter((s) => s.active).length} / ${store.shops.length}</b><small>${pendingReqs.length} pending requests</small></div></div>
-            <div class="kpi-card"><div class="kpi-icon" style="background:#ffead8">👕</div><div><span class="muted">Cloths Catalog</span><b>${store.products.filter((p) => p.status === "approved").length} Live</b><small>${pendingCloths.length} pending</small></div></div>
-            <div class="kpi-card"><div class="kpi-icon" style="background:#eee5ff">₹</div><div><span class="muted">Order Revenue</span><b>${money(totalRev)}</b><small>Commission: ${store.commissionRate}%</small></div></div>
+            <div class="kpi-card"><div class="kpi-icon" style="background:#eee5ff">🛍</div><div><span class="muted">Live Orders</span><b>${store.orders.length}</b><small>Real-time</small></div><svg class="kpi-spark" viewBox="0 0 60 24"><polyline points="2,20 14,14 26,16 38,8 50,10 58,4" fill="none" stroke="#5a17d6" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+            <div class="kpi-card"><div class="kpi-icon" style="background:#dcf7e8">🏬</div><div><span class="muted">Active Shops</span><b>${store.shops.filter((s) => s.active).length} / ${store.shops.length}</b><small>${pendingReqs.length} pending</small></div><svg class="kpi-spark" viewBox="0 0 60 24"><polyline points="2,18 14,16 26,12 38,11 50,7 58,5" fill="none" stroke="#0f9d63" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+            <div class="kpi-card"><div class="kpi-icon" style="background:#ffead8">👕</div><div><span class="muted">Cloths Catalog</span><b>${store.products.filter((p) => p.status === "approved").length} Live</b><small>${pendingCloths.length} pending</small></div><svg class="kpi-spark" viewBox="0 0 60 24"><polyline points="2,19 14,13 26,14 38,9 50,6 58,3" fill="none" stroke="#e85d0c" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+            <div class="kpi-card"><div class="kpi-icon" style="background:#eee5ff">₹</div><div><span class="muted">Order Revenue</span><b>${money(totalRev)}</b><small>${store.commissionRate}% fee</small></div><svg class="kpi-spark" viewBox="0 0 60 24"><polyline points="2,21 14,15 26,11 38,12 50,5 58,2" fill="none" stroke="#5a17d6" stroke-width="2.5" stroke-linecap="round"/></svg></div>
           </div>
+
+          <section class="box" style="margin-bottom:1.1rem">
+            <div class="box-head"><h3>📊 Platform Sales Overview</h3><span class="pill soft">🟣 Online • 🟠 Offline</span></div>
+            <svg viewBox="0 0 600 130" style="width:100%;height:auto">
+              <line x1="0" y1="30" x2="600" y2="30" stroke="#efe8fc"/><line x1="0" y1="70" x2="600" y2="70" stroke="#efe8fc"/><line x1="0" y1="110" x2="600" y2="110" stroke="#efe8fc"/>
+              <polyline points="20,95 110,70 200,58 300,50 400,56 500,34 580,28" fill="none" stroke="#5a17d6" stroke-width="3.5" stroke-linecap="round"/>
+              <polyline points="20,112 110,92 200,98 300,85 400,88 500,66 580,74" fill="none" stroke="#f57c1f" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </section>
 
           <div class="grid g2">
             <section class="box">
@@ -1694,7 +1713,18 @@
           const d = await r.json();
           if (r.ok) {
             toast("6-digit One-Day Password sent to Admin Gmail ✓");
-            b.textContent = "✓ ODP Sent — Check Gmail (Resend)";
+            let sec = 30;
+            const tmr = setInterval(() => {
+              sec--;
+              if (sec <= 0 || !$("#sendOdpBtn")) {
+                clearInterval(tmr);
+                if ($("#sendOdpBtn")) { $("#sendOdpBtn").disabled = false; $("#sendOdpBtn").textContent = "📧 Resend ODP to Admin Gmail"; }
+              } else {
+                $("#sendOdpBtn").textContent = `✓ ODP Sent — Resend in ${sec}s`;
+              }
+            }, 1000);
+            $("#otpBoxes input")?.focus();
+            return;
           } else {
             toast(d.error || "Failed to send ODP");
             b.textContent = "📧 Send ODP to Admin Gmail";
@@ -1995,10 +2025,35 @@
       }
     });
 
+    // 6-box OTP auto-advance, backspace, and paste UX
+    document.addEventListener("input", (e) => {
+      if (!e.target.closest("#otpBoxes")) return;
+      const boxes = $$("#otpBoxes input");
+      const idx = boxes.indexOf(e.target);
+      e.target.value = e.target.value.replace(/\D/g, "").slice(-1);
+      if (e.target.value && idx < boxes.length - 1) boxes[idx + 1].focus();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!e.target.closest("#otpBoxes")) return;
+      const boxes = $$("#otpBoxes input");
+      const idx = boxes.indexOf(e.target);
+      if (e.key === "Backspace" && !e.target.value && idx > 0) boxes[idx - 1].focus();
+    });
+    document.addEventListener("paste", (e) => {
+      if (!e.target.closest("#otpBoxes")) return;
+      const digits = (e.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+      if (!digits) return;
+      e.preventDefault();
+      const boxes = $$("#otpBoxes input");
+      boxes.forEach((b, i) => { b.value = digits[i] || ""; });
+      boxes[Math.min(digits.length, 5)].focus();
+    });
+
     document.addEventListener("submit", async (e) => {
       if (e.target.id !== "odpVerifyForm") return;
       e.preventDefault();
-      const code = $("#odpCodeInp")?.value.trim();
+      const code = $$("#otpBoxes input").map((i) => i.value.trim()).join("");
+      if (!/^\d{6}$/.test(code)) { toast("Please enter all 6 digits"); return; }
       const btn = $("#verifyOdpBtn");
       btn.disabled = true;
       btn.textContent = "Verifying ODP...";

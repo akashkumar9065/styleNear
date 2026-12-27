@@ -365,6 +365,14 @@ table.sn-table tr:last-child td{border-bottom:0}
 .account-drop a,.account-drop button{display:flex;align-items:center;gap:.55rem;padding:.55rem .75rem;border-radius:.65rem;font-size:.84rem;font-weight:700;text-align:left;width:100%}
 .account-drop a:hover,.account-drop button:hover{background:#f4eeff;color:var(--purple)}
 
+/* ===== ADMIN ODP SECURITY PORTAL ===== */
+.odp-portal{min-height:85vh;display:grid;place-items:center;padding:1.25rem}
+.odp-card{background:#fff;border:1px solid var(--line);border-radius:1.4rem;max-width:29rem;width:100%;padding:2rem 1.75rem;box-shadow:0 20px 50px rgba(60,20,130,.12);text-align:center}
+.otp-boxes{display:grid;grid-template-columns:repeat(6,1fr);gap:.55rem;margin:1rem 0 1.25rem}
+.otp-boxes input{width:100%;height:3.3rem;text-align:center;font-size:1.4rem;font-weight:800;color:var(--dark);background:#faf8ff;border:2px solid var(--line);border-radius:.75rem;transition:border-color .15s,box-shadow .15s,background .15s}
+.otp-boxes input:focus{outline:none;border-color:var(--purple);background:#fff;box-shadow:0 0 0 4px #5a17d622}
+@media (max-width:480px){.otp-boxes{gap:.35rem}.otp-boxes input{height:2.75rem;font-size:1.15rem}}
+
 /* ===== CONTACT / ABOUT EXTRAS ===== */
 .trust-strip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-top:1.35rem;padding:1rem 1.4rem;background:#fff;border:1px solid var(--line);border-radius:1rem}
 .social-pill{background:var(--purple);color:#fff;padding:.65rem 1.3rem;border-radius:3rem;display:flex;align-items:center;gap:.85rem;font-weight:700;font-size:.88rem}
