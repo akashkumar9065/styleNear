@@ -136,9 +136,66 @@
     setCart(cart);
   }
 
-  // Sync per-user Cart & Wishlist on Firebase Auth login/logout
+  // Sync per-user Cart & Wishlist + Dynamic Header Auth UI on Firebase Auth login/logout
+  function syncHeaderAuth(user, role) {
+    const actions = $(".header .actions");
+    if (!actions) return;
+    const oldBtn = $(".login, .account-pill, .account-menu-wrap", actions);
+    if (!oldBtn) return;
+
+    if (user) {
+      const firstName = esc((user.displayName || user.email || "Account").split(" ")[0]);
+      const avatar = esc(user.photoURL || "images/pages/avatar.jpg");
+      const wrap = document.createElement("div");
+      wrap.className = "account-menu-wrap";
+      wrap.innerHTML = `
+        <button type="button" class="btn account-pill" id="headerAccBtn">
+          <img class="nav-avatar" src="${avatar}" alt="">
+          <span>${firstName}</span>
+          <svg class="chev"><use href="#i-down"/></svg>
+        </button>
+        <div class="account-drop" id="headerAccDrop" hidden>
+          <a href="account.html">👤 My Profile</a>
+          <a href="track.html">📦 Track Order</a>
+          ${role === "shop_owner" ? `<a href="shop-dashboard.html">🏬 Seller Dashboard</a>` : ""}
+          ${role === "admin" ? `<a href="admin.html">⚙ Admin Center</a>` : ""}
+          <button type="button" data-logout="1" style="color:var(--danger)">🚪 Logout</button>
+        </div>`;
+      oldBtn.replaceWith(wrap);
+    } else {
+      const cur = location.pathname.split("/").pop() || "index.html";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn login";
+      btn.innerHTML = `<svg><use href="#i-user"/></svg><span>Login</span><svg class="chev"><use href="#i-down"/></svg>`;
+      btn.onclick = () => { location.href = `login.html?return=${encodeURIComponent(cur)}`; };
+      oldBtn.replaceWith(btn);
+    }
+  }
+
+  document.addEventListener("click", async (e) => {
+    if (e.target.closest("#headerAccBtn")) {
+      const d = $("#headerAccDrop");
+      if (d) d.hidden = !d.hidden;
+      return;
+    }
+    if (!e.target.closest(".account-menu-wrap")) {
+      const d = $("#headerAccDrop");
+      if (d) d.hidden = true;
+    }
+    const logoutBtn = e.target.closest('[data-logout], a[href="login.html"]');
+    if (logoutBtn && (logoutBtn.dataset.logout || /logout/i.test(logoutBtn.textContent))) {
+      e.preventDefault();
+      if (window.SN_FB) { try { await window.SN_FB.logout(); } catch {} }
+      toast("Logged out successfully");
+      setTimeout(() => { location.href = "login.html"; }, 350);
+    }
+  });
+
   document.addEventListener("sn:auth", async (e) => {
     const user = e.detail?.user;
+    const role = e.detail?.role;
+    syncHeaderAuth(user, role);
     if (user && window.SN_FB) {
       const [remoteCart, remoteWish] = await Promise.all([
         window.SN_FB.loadUserCart(user.uid),
@@ -939,8 +996,59 @@
 
   // ===== 10. LOGIN + SIGNUP + GOOGLE + SELLER REGISTRATION (login.html) =====
   if ($("#loginForm")) {
-    let targetPage = "account.html";
+    const retParam = new URLSearchParams(location.search).get("return");
+    const safeReturn = retParam && /^[a-z0-9\-]+\.html$/i.test(retParam) && retParam !== "login.html" ? retParam : null;
+    let targetPage = safeReturn || "account.html";
     let isSignup = false;
+    let authInProgress = false;
+
+    function setAuthMode(signup) {
+      isSignup = signup;
+      $("#tabSignIn")?.classList.toggle("on", !isSignup);
+      $("#tabSignUp")?.classList.toggle("on", isSignup);
+      $("#signupFields").hidden = !isSignup;
+      $("#signupConfirmWrap").hidden = !isSignup;
+      $("#pwdStrengthWrap").hidden = !isSignup;
+      $("#loginExtras").style.display = isSignup ? "none" : "flex";
+      $("#regName").required = isSignup;
+      $("#regPhone").required = isSignup;
+      $("#regPwd2").required = isSignup;
+      $("#authTitle").textContent = isSignup ? "Create Your Account" : "Welcome to StyleNear";
+      $("#authSub").textContent = isSignup ? "Join StyleNear for online & nearby shopping" : "Sign in or create an account in seconds";
+      $("#authSubmitBtn").textContent = isSignup ? "✨ Create Account →" : "👤 Login →";
+    }
+
+    // Auto-redirect away from login.html once authenticated
+    document.addEventListener("sn:auth", (e) => {
+      const u = e.detail?.user;
+      const role = e.detail?.role;
+      if (u && !authInProgress) {
+        const dest = safeReturn || (role === "admin" ? "admin.html" : role === "shop_owner" ? "shop-dashboard.html" : "account.html");
+        $("#authTitle").textContent = `Welcome, ${(u.displayName || u.email || "User").split(" ")[0]}!`;
+        $("#authSub").textContent = "Redirecting to your profile...";
+        setTimeout(() => { location.href = dest; }, 350);
+      }
+    });
+
+    $("#loginEmail")?.addEventListener("input", (e) => {
+      const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.target.value.trim());
+      if ($("#emailValidTick")) $("#emailValidTick").hidden = !ok;
+    });
+
+    $("#loginPwd")?.addEventListener("input", (e) => {
+      if (!isSignup) return;
+      const v = e.target.value;
+      let score = 0;
+      if (v.length >= 6) score++;
+      if (/[A-Z]/.test(v) && /[0-9]/.test(v)) score++;
+      if (v.length >= 10 || /[^A-Za-z0-9]/.test(v)) score++;
+      const bar = $("#pwdMeterBar"), txt = $("#pwdMeterTxt");
+      if (!bar || !txt) return;
+      if (!v) { bar.style.width = "0"; txt.textContent = ""; return; }
+      if (score <= 1) { bar.style.width = "33%"; bar.style.background = "#d6284d"; txt.textContent = "Weak password"; txt.style.color = "#d6284d"; }
+      else if (score === 2) { bar.style.width = "66%"; bar.style.background = "#e85d0c"; txt.textContent = "Medium password"; txt.style.color = "#e85d0c"; }
+      else { bar.style.width = "100%"; bar.style.background = "#0f9d63"; txt.textContent = "Strong password ✓"; txt.style.color = "#0f9d63"; }
+    });
 
     document.addEventListener("click", async (e) => {
       const rBtn = e.target.closest(".role-tabs button");
@@ -949,23 +1057,16 @@
         rBtn.classList.add("on");
         targetPage = rBtn.dataset.target;
       }
+      if (e.target.id === "tabSignIn") { setAuthMode(false); return; }
+      if (e.target.id === "tabSignUp") { setAuthMode(true); return; }
+      if (e.target.id === "togglePartnerRole" || e.target.closest("#togglePartnerRole")) {
+        const pw = $("#partnerRoleWrap");
+        if (pw) pw.hidden = !pw.hidden;
+        return;
+      }
       if (e.target.id === "togglePwd") {
         const inp = $("#loginPwd");
         inp.type = inp.type === "password" ? "text" : "password";
-      }
-      if (e.target.id === "toggleAuthMode") {
-        isSignup = !isSignup;
-        $("#signupFields").hidden = !isSignup;
-        $("#signupConfirmWrap").hidden = !isSignup;
-        $("#regName").required = isSignup;
-        $("#regPhone").required = isSignup;
-        $("#regPwd2").required = isSignup;
-        $("#authTitle").textContent = isSignup ? "Create Your Account" : "Login to Your Account";
-        $("#authSub").textContent = isSignup ? "Join StyleNear for online & nearby shopping" : "Continue your shopping journey with us";
-        $("#authSubmitBtn").textContent = isSignup ? "✨ Create Account →" : "👤 Login →";
-        $("#authSwitchText").textContent = isSignup ? "Already have an account?" : "Don't have an account?";
-        $("#toggleAuthMode").textContent = isSignup ? "Login Instead →" : "Register Now →";
-        return;
       }
       if (e.target.id === "forgotPwdBtn") {
         const email = $("#loginEmail")?.value.trim();
@@ -979,7 +1080,7 @@
         }
         return;
       }
-      if (e.target.id === "googleLoginBtn") {
+      if (e.target.id === "googleLoginBtn" || e.target.closest("#googleLoginBtn")) {
         if (location.protocol === "file:") {
           toast("Google Sign-In requires http/https (open on Vercel or localhost)");
           return;
@@ -988,13 +1089,18 @@
           toast("Firebase is still loading, please click again");
           return;
         }
+        const gBtn = $("#googleLoginBtn");
+        gBtn.disabled = true;
+        authInProgress = true;
         try {
           const u = await window.SN_FB.loginWithGoogle();
           if (u) {
             toast(`Welcome ${u.displayName || u.email} ✓`);
-            setTimeout(() => { location.href = targetPage; }, 500);
+            setTimeout(() => { location.href = targetPage; }, 450);
           }
         } catch (err) {
+          authInProgress = false;
+          gBtn.disabled = false;
           if (err.code === "auth/unauthorized-domain") toast("Add this domain in Firebase Auth → Authorized Domains");
           else if (err.code === "auth/operation-not-allowed") toast("Enable Google Sign-In in Firebase Auth → Sign-in method");
           else toast(err.message || "Google Sign-In failed");
@@ -1049,6 +1155,7 @@
       e.preventDefault();
       const email = $("#loginEmail")?.value.trim();
       const pwd = $("#loginPwd")?.value;
+      const subBtn = $("#authSubmitBtn");
 
       if (isSignup) {
         const name = $("#regName")?.value.trim();
@@ -1056,12 +1163,18 @@
         const pwd2 = $("#regPwd2")?.value;
         if (pwd !== pwd2) { toast("Passwords do not match"); return; }
         if (!window.SN_FB) { toast("Firebase is loading, try again"); return; }
+        authInProgress = true;
+        subBtn.disabled = true;
+        subBtn.textContent = "Creating Account...";
         try {
           await window.SN_FB.registerWithEmail(email, pwd, name, phone);
           toast("Account created! Welcome to StyleNear ✓");
-          setTimeout(() => { location.href = targetPage; }, 600);
+          setTimeout(() => { location.href = targetPage; }, 500);
         } catch (err) {
-          if (err.code === "auth/email-already-in-use") toast("Email already registered — please Login");
+          authInProgress = false;
+          subBtn.disabled = false;
+          subBtn.textContent = "✨ Create Account →";
+          if (err.code === "auth/email-already-in-use") toast("Email already registered — please Sign In");
           else if (err.code === "auth/operation-not-allowed") toast("Enable Email/Password in Firebase Auth Console");
           else toast(err.message || "Sign-up failed");
         }
@@ -1069,14 +1182,20 @@
       }
 
       if (window.SN_FB && email) {
+        authInProgress = true;
+        subBtn.disabled = true;
+        subBtn.textContent = "Signing in...";
         try {
           await window.SN_FB.loginWithEmail(email, pwd);
           toast("Login successful! Redirecting...");
-          setTimeout(() => { location.href = targetPage; }, 450);
+          setTimeout(() => { location.href = targetPage; }, 400);
           return;
         } catch (err) {
+          authInProgress = false;
+          subBtn.disabled = false;
+          subBtn.textContent = "👤 Login →";
           if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found") {
-            toast("Wrong email or password (or click Register Now)");
+            toast("Wrong email or password (or click Create Account)");
             return;
           }
           toast(err.message || "Login failed");

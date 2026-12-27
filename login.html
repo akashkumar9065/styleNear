@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login - StyleNear</title>
+  <title>Sign In / Create Account - StyleNear</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="login-shell">
@@ -20,7 +20,7 @@
   <nav>
     <a href="index.html">🏠 Home</a>
     <a href="about.html">About</a>
-    <a href="shops.html">Features</a>
+    <a href="shops.html">Shops</a>
     <a href="contact.html">Contact</a>
   </nav>
   <a href="contact.html" style="font-weight:700;font-size:.9rem">🎧 Need Help?</a>
@@ -64,23 +64,24 @@
     </div>
   </section>
 
-  <section class="box" style="padding:1.65rem">
-    <div style="text-align:center;margin-bottom:1rem">
-      <svg style="width:3.2rem;height:2.4rem;color:var(--purple);margin:auto"><use href="#i-hanger"/></svg>
-      <h2 style="font-size:1.5rem;font-weight:800">StyleNear</h2>
-      <div class="muted">Shop Local. Get More.</div>
+  <section class="box" id="authCard" style="padding:1.65rem">
+    <div style="text-align:center;margin-bottom:.95rem">
+      <svg style="width:2.8rem;height:2.1rem;color:var(--purple);margin:auto"><use href="#i-hanger"/></svg>
+      <h2 id="authTitle" style="font-size:1.45rem;font-weight:800;margin-top:.2rem">Welcome to StyleNear</h2>
+      <p class="muted" id="authSub">Sign in or create an account in seconds</p>
     </div>
 
-    <div class="role-tabs">
-      <button type="button" data-target="admin.html">⚙<span>Admin<br>Login</span></button>
-      <button type="button" data-target="shop-dashboard.html">🏬<span>Shop Owner<br>Login</span></button>
-      <button type="button" class="on" data-target="account.html">👤<span>User<br>Login</span></button>
+    <div class="auth-pill-tabs">
+      <button type="button" id="tabSignIn" class="on">Sign In</button>
+      <button type="button" id="tabSignUp">Create Account</button>
     </div>
 
-    <div style="text-align:center;margin-bottom:1rem">
-      <h3 id="authTitle">Login to Your Account</h3>
-      <p class="muted" id="authSub">Continue your shopping journey with us</p>
-    </div>
+    <button type="button" id="googleLoginBtn" class="google-btn">
+      <span style="font-weight:900;font-size:1.05rem;color:#4285F4">G</span>
+      <span>Continue with Google</span>
+    </button>
+
+    <div class="or-divider">or continue with email</div>
 
     <form id="loginForm">
       <div id="signupFields" hidden>
@@ -91,35 +92,50 @@
           <input id="regPhone" type="tel" placeholder="+91 98765 43210">
         </label>
       </div>
+
       <label class="field">Email Address *
-        <input id="loginEmail" type="email" required placeholder="rohit@stylenear.com">
-      </label>
-      <label class="field">Password *
-        <div style="position:relative">
-          <input id="loginPwd" type="password" minlength="6" required placeholder="••••••••">
-          <button type="button" id="togglePwd" style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);font-size:.9rem">👁</button>
+        <div class="input-wrap">
+          <input id="loginEmail" type="email" required placeholder="rohit@stylenear.com">
+          <span id="emailValidTick" class="valid-tick" hidden>✓</span>
         </div>
       </label>
+
+      <label class="field">Password *
+        <div class="input-wrap">
+          <input id="loginPwd" type="password" minlength="6" required placeholder="••••••••">
+          <button type="button" id="togglePwd" style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);font-size:.9rem" aria-label="Show password">👁</button>
+        </div>
+        <div id="pwdStrengthWrap" hidden>
+          <div class="pwd-meter"><span id="pwdMeterBar"></span></div>
+          <span id="pwdMeterTxt" class="pwd-meter-txt muted"></span>
+        </div>
+      </label>
+
       <div id="signupConfirmWrap" hidden>
         <label class="field">Confirm Password *
           <input id="regPwd2" type="password" minlength="6" placeholder="••••••••">
         </label>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;font-size:.84rem">
+
+      <div id="loginExtras" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;font-size:.84rem">
         <label style="display:flex;align-items:center;gap:.4rem;font-weight:600"><input type="checkbox" checked> Remember Me</label>
         <button type="button" id="forgotPwdBtn" style="color:var(--purple);font-weight:700">Forgot Password?</button>
       </div>
+
       <button class="btn wide" id="authSubmitBtn" type="submit">👤 Login →</button>
     </form>
 
-    <div style="text-align:center;margin:.85rem 0;color:var(--muted);font-size:.8rem;font-weight:700">OR</div>
-    <div class="grid g2" style="gap:.6rem">
-      <button type="button" id="googleLoginBtn" class="btn line sm">G Continue with Google</button>
-      <button type="button" class="btn line sm" data-toast="Apple Sign-In coming soon"> Continue with Apple</button>
+    <div id="partnerRoleWrap" hidden style="margin-top:1rem;padding-top:.85rem;border-top:1px solid var(--line)">
+      <div class="role-tabs">
+        <button type="button" class="on" data-target="account.html">👤<span>Customer</span></button>
+        <button type="button" data-target="shop-dashboard.html">🏬<span>Shop Owner</span></button>
+        <button type="button" data-target="admin.html">⚙<span>Admin</span></button>
+      </div>
+      <button type="button" id="openSellerRegBtn" class="btn line sm wide">🏬 New Seller? Apply as Shop Owner →</button>
     </div>
-    <p style="text-align:center;margin-top:1rem;font-size:.85rem"><span id="authSwitchText">Don't have an account?</span> <button type="button" id="toggleAuthMode" style="color:var(--purple);font-weight:700">Register Now →</button></p>
-    <div style="text-align:center;margin-top:.65rem;padding-top:.65rem;border-top:1px solid var(--line)">
-      <button type="button" id="openSellerRegBtn" class="btn line sm wide">🏬 Want to Sell? Apply as Shop Owner →</button>
+
+    <div style="text-align:center;margin-top:.9rem;padding-top:.75rem;border-top:1px solid var(--line)">
+      <button type="button" id="togglePartnerRole" class="muted" style="font-size:.82rem;font-weight:700">Selling on StyleNear? <span style="color:var(--purple)">Partner / Admin Login →</span></button>
     </div>
   </section>
 </main>
