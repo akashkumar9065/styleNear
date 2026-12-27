@@ -13,6 +13,9 @@ import {
 import {
   getFirestore,
   collection,
+  doc,
+  getDoc,
+  setDoc,
   getDocs,
   addDoc,
   query,
@@ -106,6 +109,40 @@ window.SN_FB = {
       status: "pending",
       createdAt: new Date().toISOString()
     });
+  },
+
+  async loadUserCart(uid) {
+    if (!uid) return null;
+    try {
+      const snap = await getDoc(doc(db, "carts", uid));
+      return snap.exists() ? (snap.data().items || []) : [];
+    } catch {
+      return null;
+    }
+  },
+
+  async saveUserCart(uid, items) {
+    if (!uid) return;
+    try {
+      await setDoc(doc(db, "carts", uid), { items, updatedAt: new Date().toISOString() });
+    } catch {}
+  },
+
+  async loadUserWishlist(uid) {
+    if (!uid) return null;
+    try {
+      const snap = await getDoc(doc(db, "wishlists", uid));
+      return snap.exists() ? (snap.data().ids || []) : [];
+    } catch {
+      return null;
+    }
+  },
+
+  async saveUserWishlist(uid, ids) {
+    if (!uid) return;
+    try {
+      await setDoc(doc(db, "wishlists", uid), { ids, updatedAt: new Date().toISOString() });
+    } catch {}
   }
 };
 

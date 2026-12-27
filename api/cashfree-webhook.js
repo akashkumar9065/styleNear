@@ -1,13 +1,25 @@
 const crypto = require("crypto");
 const { db, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
 
+async function readRawBody(req) {
+  if (typeof req.rawBody === "string" || Buffer.isBuffer(req.rawBody)) return req.rawBody.toString("utf8");
+  if (typeof req.body === "string") return req.body;
+  if (Buffer.isBuffer(req.body)) return req.body.toString("utf8");
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => resolve(chunks.length ? Buffer.concat(chunks).toString("utf8") : JSON.stringify(req.body || {})));
+    req.on("error", reject);
+  });
+}
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
 
   try {
     const signature = req.headers["x-webhook-signature"];
     const timestamp = req.headers["x-webhook-timestamp"];
-    const rawBody = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+    const rawBody = await readRawBody(req);
 
     if (!signature || !timestamp || !process.env.CASHFREE_SECRET_KEY) {
       return res.status(401).json({ error: "Missing signature" });
@@ -25,8 +37,9 @@ module.exports = async (req, res) => {
       return res.status(401).json({ error: "Invalid webhook signature" });
     }
 
-    const payload = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    const payload = typeof req.body === "object" && req.body !== null ? req.body : JSON.parse(rawBody);
     const orderId = payload?.data?.order?.order_id;
+    const paidAmount = Number(payload?.data?.order?.order_amount || 0);
     const paymentStatus = payload?.data?.payment?.payment_status;
     if (!orderId || paymentStatus !== "SUCCESS") {
       return res.status(200).json({ received: true });
@@ -34,13 +47,16 @@ module.exports = async (req, res) => {
 
     const orderRef = db.collection("orders").doc(orderId);
 
-    // 2. Idempotent Transaction: mark PAID and deduct stock atomically
+    // 2. Idempotent Transaction: verify amount, mark PAID, and deduct stock atomically
     let orderData = null;
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(orderRef);
       if (!snap.exists) return;
       const data = snap.data();
       if (data.paymentStatus === "PAID") return; // Idempotency guard
+      if (paidAmount > 0 && Math.abs(paidAmount - Number(data.amount)) > 1) {
+        throw new Error("AMOUNT_MISMATCH");
+      }
 
       for (const item of data.items || []) {
         const pRef = db.collection("products").doc(String(item.productId));
@@ -72,6 +88,7 @@ module.exports = async (req, res) => {
 
     return res.status(200).json({ ok: true });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    const code = err.message === "AMOUNT_MISMATCH" ? 400 : 500;
+    return res.status(code).json({ error: err.message });
   }
 };

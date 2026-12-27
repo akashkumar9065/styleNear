@@ -3,6 +3,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+  const esc = (s = "") => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
   const AREAS = {
     mgroad: { label: "MG Road, Mangaluru", lat: 12.8741, lng: 74.8428 },
@@ -98,18 +99,57 @@
   }
   function saveStore(s) { save("sn_marketplace_v1", s); }
 
-  function getCart() { return load("sn_cart", DEFAULT_CART); }
-  function setCart(c) { save("sn_cart", c); syncBadges(); }
-  function getWish() { return new Set(load("sn_wish", [2, 5])); }
-  function setWish(w) { save("sn_wish", [...w]); syncBadges(); }
+  function currentUid() {
+    return window.SN_FB?.currentUser?.uid || "guest";
+  }
+  function cartKey() { return "sn_cart_" + currentUid(); }
+  function wishKey() { return "sn_wish_" + currentUid(); }
+
+  function getCart() {
+    const uid = currentUid();
+    return load(cartKey(), uid === "guest" ? DEFAULT_CART : []);
+  }
+  function setCart(c) {
+    save(cartKey(), c);
+    const uid = currentUid();
+    if (uid !== "guest" && window.SN_FB) window.SN_FB.saveUserCart(uid, c);
+    syncBadges();
+  }
+  function getWish() {
+    const uid = currentUid();
+    return new Set(load(wishKey(), uid === "guest" ? [2, 5] : []));
+  }
+  function setWish(w) {
+    const arr = [...w];
+    save(wishKey(), arr);
+    const uid = currentUid();
+    if (uid !== "guest" && window.SN_FB) window.SN_FB.saveUserWishlist(uid, arr);
+    syncBadges();
+  }
 
   function addToCart(item) {
     const cart = getCart().map((x) => ({ ...x }));
-    const found = cart.find((x) => x.n === item.n && x.kind === (item.kind || "on"));
+    const sz = item.size || "M";
+    const found = cart.find((x) => x.n === item.n && x.kind === (item.kind || "on") && (x.size || "M") === sz);
     if (found) found.q += 1;
-    else cart.push({ checked: true, q: 1, kind: "on", mrp: Math.round(item.p * 1.4), meta: "Size: M | Standard", ...item });
+    else cart.push({ checked: true, q: 1, kind: "on", size: sz, mrp: Math.round(item.p * 1.4), meta: `Size: ${sz} | Standard`, ...item });
     setCart(cart);
   }
+
+  // Sync per-user Cart & Wishlist on Firebase Auth login/logout
+  document.addEventListener("sn:auth", async (e) => {
+    const user = e.detail?.user;
+    if (user && window.SN_FB) {
+      const [remoteCart, remoteWish] = await Promise.all([
+        window.SN_FB.loadUserCart(user.uid),
+        window.SN_FB.loadUserWishlist(user.uid)
+      ]);
+      if (Array.isArray(remoteCart)) save(cartKey(), remoteCart);
+      if (Array.isArray(remoteWish)) save(wishKey(), remoteWish);
+    }
+    syncBadges();
+    document.dispatchEvent(new Event("sn:cartsync"));
+  });
 
   function syncBadges() {
     const totalQ = getCart().reduce((s, i) => s + (i.q || 1), 0);
@@ -179,12 +219,39 @@
     });
   }
   const headerSearch = $("#search");
-  if (headerSearch && !$("#products") && !$("#shopsGrid")) {
-    headerSearch.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && headerSearch.value.trim()) {
-        location.href = `shops.html?q=${encodeURIComponent(headerSearch.value.trim())}`;
-      }
-    });
+  if (headerSearch) {
+    const box = headerSearch.closest(".search");
+    if (box) {
+      const drop = document.createElement("div");
+      drop.className = "search-drop";
+      drop.hidden = true;
+      box.appendChild(drop);
+
+      headerSearch.addEventListener("input", () => {
+        const q = headerSearch.value.trim().toLowerCase();
+        if (q.length < 2) { drop.hidden = true; return; }
+        const store = getStore();
+        const prods = store.products.filter((p) => p.status === "approved" && p.name.toLowerCase().includes(q)).slice(0, 4);
+        const shops = store.shops.filter((s) => s.active && s.name.toLowerCase().includes(q)).slice(0, 2);
+        if (!prods.length && !shops.length) { drop.hidden = true; return; }
+        drop.innerHTML =
+          prods.map((p) => `<div class="search-item" data-go="product.html?id=${p.id}"><img src="${esc(p.img)}" alt=""><div><b>${esc(p.name)}</b><div class="muted">${money(p.price)} • ${esc(p.shop)}</div></div></div>`).join("") +
+          shops.map((s) => `<div class="search-item" data-go="shops.html?q=${encodeURIComponent(s.name)}"><img src="${esc(s.img)}" alt=""><div><b>🏬 ${esc(s.name)}</b><div class="muted">${s.type === "off" ? shopDistanceKm(s) + " km away" : "Online Store"}</div></div></div>`).join("");
+        drop.hidden = false;
+      });
+      drop.addEventListener("click", (e) => {
+        const item = e.target.closest("[data-go]");
+        if (item) location.href = item.dataset.go;
+      });
+      document.addEventListener("click", (e) => { if (!box.contains(e.target)) drop.hidden = true; });
+    }
+    if (!$("#products") && !$("#shopsGrid")) {
+      headerSearch.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && headerSearch.value.trim()) {
+          location.href = `shops.html?q=${encodeURIComponent(headerSearch.value.trim())}`;
+        }
+      });
+    }
   }
 
   // ===== LOCATION / GPS SYNC =====
@@ -335,10 +402,11 @@
               </div>
               <b style="font-size:.85rem">Select Size:</b>
               <div class="size-pills"><button>S</button><button class="on">M</button><button>L</button><button>XL</button></div>
-              <div style="display:flex;gap:.6rem">
+              <div style="display:flex;gap:.6rem;margin-bottom:.6rem">
                 <button class="btn wide" id="mAdd">Add to Cart</button>
                 <button class="btn orange wide" id="mBuy">Buy Now →</button>
               </div>
+              <a class="btn line sm wide" href="product.html?id=${p.id}">View Full Product &amp; Store Pickup →</a>
             </div>
           </div>`);
         modal.addEventListener("click", (ev) => {
@@ -346,7 +414,7 @@
           if (sb) { $$(".size-pills button", modal).forEach((b) => b.classList.remove("on")); sb.classList.add("on"); }
           if (ev.target.id === "mAdd" || ev.target.id === "mBuy") {
             const sz = $(".size-pills button.on", modal)?.textContent || "M";
-            addToCart({ id: p.id, n: p.name, p: p.price, mrp: p.mrp, img: p.img, kind: mode === "offline" ? "off" : "on", meta: `Size: ${sz} | ${p.shop}` });
+            addToCart({ id: p.id, n: p.name, p: p.price, mrp: p.mrp, img: p.img, size: sz, kind: mode === "offline" ? "off" : "on", meta: `Size: ${sz} | ${p.shop}` });
             closeModal();
             if (ev.target.id === "mBuy") location.href = "cart.html";
             else toast(`${p.name} (${sz}) added to cart ✓`);
@@ -565,8 +633,9 @@
 
       const addLike = e.target.closest("[data-like-add]");
       if (addLike) {
-        const [n, p, img] = addLike.dataset.likeAdd.split("|");
-        addToCart({ n, p: Number(p), img, kind: "on", meta: "Trending Pick" });
+        const parts = addLike.dataset.likeAdd.split("|");
+        const [id, n, p, img] = parts.length === 4 ? parts : [1, parts[0], parts[1], parts[2]];
+        addToCart({ id: Number(id), n, p: Number(p), img, size: "M", kind: "on", meta: "Size: M | Trending Pick" });
         renderCart();
         toast(`${n} added to cart ✓`);
       }
@@ -593,7 +662,8 @@
           <h2>Cashfree Secure Checkout</h2>
           <p class="muted" style="margin-bottom:1rem">Payable Amount: <b style="color:var(--purple)">${total}</b></p>
           <form id="checkoutForm">
-            <label class="field">Delivery Address<select id="chkAddr">${addrs.map((a) => `<option>${a.label} — ${a.line}</option>`).join("")}</select></label>
+            <label class="field">Delivery / Pickup Option<select id="chkPickup"><option value="delivery">🚚 Express Delivery (₹49)</option><option value="pickup">🏬 Reserve &amp; Pick Up in 20 Min (₹0 Fee)</option></select></label>
+            <label class="field">Delivery Address<select id="chkAddr">${addrs.map((a) => `<option>${esc(a.label)} — ${esc(a.line)}</option>`).join("")}</select></label>
             <label class="field">Payment Method<select id="chkPay"><option>Cashfree UPI (GPay / PhonePe / Paytm)</option><option>Cashfree Card / NetBanking</option><option>Cash on Delivery (COD)</option></select></label>
             <button class="btn wide" type="submit">🔒 Pay &amp; Place Order (${total}) →</button>
           </form>`);
@@ -605,6 +675,7 @@
 
           const payVal = $("#chkPay", modal).value;
           const payMode = payVal.includes("COD") ? "COD" : "CASHFREE";
+          const pickupMode = $("#chkPickup", modal).value;
           const addr = $("#chkAddr", modal).value;
 
           // Try live Vercel + Cashfree backend when logged in with Firebase
@@ -615,10 +686,11 @@
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                 body: JSON.stringify({
-                  items: cart.map((c) => ({ productId: c.id || 1, qty: c.q, size: "M" })),
+                  items: cart.map((c) => ({ productId: c.id || 1, qty: c.q, size: c.size || "M" })),
                   couponCode: appliedCoupon?.code || "",
                   address: addr,
-                  paymentMethod: payMode
+                  paymentMethod: payMode,
+                  pickupMode
                 })
               });
               const data = await resp.json();
@@ -677,7 +749,74 @@
         renderCart();
       }
     });
+    document.addEventListener("sn:cartsync", renderCart);
     renderCart();
+  }
+
+  // ===== 7B. PRODUCT DETAIL PAGE (product.html) =====
+  if ($("#productDetail")) {
+    const store = getStore();
+    const pid = Number(new URLSearchParams(location.search).get("id") || 1);
+    const p = store.products.find((x) => x.id === pid) || store.products[0];
+    const shopObj = store.shops.find((s) => s.id === p.shopId);
+    const dist = shopObj && shopObj.type === "off" ? shopDistanceKm(shopObj) : null;
+    const pct = Math.round((1 - p.price / p.mrp) * 100);
+    let selSize = "M";
+    let selFulfill = dist ? "pickup" : "online";
+
+    $("#productDetail").innerHTML = `
+      <div class="grid g2 box" style="padding:1.5rem;align-items:start">
+        <div style="background:#f6f0ff;border-radius:1rem;overflow:hidden">
+          <img src="${esc(p.img)}" alt="${esc(p.name)}" style="width:100%;height:26rem;object-fit:cover">
+        </div>
+        <div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem">
+            <span class="pill soft">${esc(p.cat)}</span>
+            <span class="pill green">⭐ ${p.rating} Verified</span>
+            <span class="pill orange">${pct}% OFF</span>
+          </div>
+          <h1 style="font-size:1.85rem;margin-bottom:.3rem">${esc(p.name)}</h1>
+          <p class="muted">Sold by <b>${esc(p.shop)}</b> ${dist ? `• 📍 ${dist} km away` : "• 🚚 Warehouse Store"} • <b>${p.stock} in stock</b></p>
+          <div style="display:flex;align-items:baseline;gap:.75rem;margin:1rem 0">
+            <strong style="font-size:2rem;color:var(--purple)">${money(p.price)}</strong>
+            <span class="muted" style="text-decoration:line-through;font-size:1.1rem">${money(p.mrp)}</span>
+          </div>
+          <b style="font-size:.86rem">Select Size:</b>
+          <div class="size-pills" id="pdSizes"><button>S</button><button class="on">M</button><button>L</button><button>XL</button></div>
+          <b style="font-size:.86rem">Fulfillment Option:</b>
+          <div class="size-pills" id="pdFulfill">
+            <button class="${selFulfill === "online" ? "on" : ""}" data-ff="online">🚚 Express Delivery (₹49)</button>
+            <button class="${selFulfill === "pickup" ? "on" : ""}" data-ff="pickup">🏬 Reserve &amp; Pick Up in 20 Min (₹0)</button>
+          </div>
+          <div style="display:flex;gap:.75rem;margin-top:1.1rem">
+            <button class="btn wide" id="pdAdd">🛒 Add to Cart</button>
+            <button class="btn orange wide" id="pdBuy">⚡ Buy Now →</button>
+          </div>
+        </div>
+      </div>`;
+
+    $("#pdSizes")?.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      $$("#pdSizes button").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+      selSize = b.textContent;
+    });
+    $("#pdFulfill")?.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      $$("#pdFulfill button").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+      selFulfill = b.dataset.ff;
+    });
+    $("#pdAdd")?.addEventListener("click", () => {
+      addToCart({ id: p.id, n: p.name, p: p.price, mrp: p.mrp, img: p.img, size: selSize, kind: selFulfill === "pickup" ? "off" : "on", meta: `Size: ${selSize} | ${selFulfill === "pickup" ? "20-Min Pickup" : p.shop}` });
+      toast(`${p.name} (${selSize}) added to your cart ✓`);
+    });
+    $("#pdBuy")?.addEventListener("click", () => {
+      addToCart({ id: p.id, n: p.name, p: p.price, mrp: p.mrp, img: p.img, size: selSize, kind: selFulfill === "pickup" ? "off" : "on", meta: `Size: ${selSize} | ${selFulfill === "pickup" ? "20-Min Pickup" : p.shop}` });
+      location.href = "cart.html";
+    });
   }
 
   // ===== 8. TRACK ORDER PAGE (track.html) =====
