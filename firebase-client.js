@@ -7,6 +7,9 @@ import {
   updateProfile,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  sendPasswordResetEmail,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -49,15 +52,43 @@ window.SN_FB = {
     return cred.user;
   },
 
-  async registerWithEmail(email, password, name) {
+  async registerWithEmail(email, password, name, phone = "") {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     if (name) await updateProfile(cred.user, { displayName: name });
+    try {
+      await setDoc(doc(db, "users", cred.user.uid), {
+        name: name || email.split("@")[0],
+        email,
+        phone,
+        createdAt: new Date().toISOString()
+      }, { merge: true });
+    } catch {}
     return cred.user;
   },
 
   async loginWithGoogle() {
-    const cred = await signInWithPopup(auth, googleProvider);
-    return cred.user;
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      try {
+        await setDoc(doc(db, "users", cred.user.uid), {
+          name: cred.user.displayName || "StyleNear User",
+          email: cred.user.email || "",
+          photoURL: cred.user.photoURL || "",
+          lastLoginAt: new Date().toISOString()
+        }, { merge: true });
+      } catch {}
+      return cred.user;
+    } catch (err) {
+      if (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request") {
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      }
+      throw err;
+    }
+  },
+
+  async resetPassword(email) {
+    return sendPasswordResetEmail(auth, email);
   },
 
   async logout() {
@@ -145,6 +176,8 @@ window.SN_FB = {
     } catch {}
   }
 };
+
+getRedirectResult(auth).catch(() => null);
 
 onAuthStateChanged(auth, async (user) => {
   window.SN_FB.currentUser = user;

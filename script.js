@@ -924,12 +924,24 @@
         toast("Address removed");
       }
     });
+    document.addEventListener("sn:auth", (e) => {
+      const u = e.detail?.user;
+      if (u) {
+        if ($("#accUserName")) $("#accUserName").innerHTML = `${esc(u.displayName || "StyleNear User")} <span style="color:var(--purple);font-size:1.3rem">✔</span>`;
+        if ($("#accUserMeta")) $("#accUserMeta").textContent = u.email || u.phoneNumber || "+91 98765 43210";
+        if ($("#accUserAvatar") && u.photoURL) $("#accUserAvatar").src = u.photoURL;
+      }
+      renderAccount();
+    });
+    document.addEventListener("sn:cartsync", renderAccount);
     renderAccount();
   }
 
-  // ===== 10. LOGIN + SELLER REGISTRATION (login.html) =====
+  // ===== 10. LOGIN + SIGNUP + GOOGLE + SELLER REGISTRATION (login.html) =====
   if ($("#loginForm")) {
     let targetPage = "account.html";
+    let isSignup = false;
+
     document.addEventListener("click", async (e) => {
       const rBtn = e.target.closest(".role-tabs button");
       if (rBtn) {
@@ -941,13 +953,51 @@
         const inp = $("#loginPwd");
         inp.type = inp.type === "password" ? "text" : "password";
       }
-      if (e.target.textContent?.includes("Continue with Google") && window.SN_FB) {
+      if (e.target.id === "toggleAuthMode") {
+        isSignup = !isSignup;
+        $("#signupFields").hidden = !isSignup;
+        $("#signupConfirmWrap").hidden = !isSignup;
+        $("#regName").required = isSignup;
+        $("#regPhone").required = isSignup;
+        $("#regPwd2").required = isSignup;
+        $("#authTitle").textContent = isSignup ? "Create Your Account" : "Login to Your Account";
+        $("#authSub").textContent = isSignup ? "Join StyleNear for online & nearby shopping" : "Continue your shopping journey with us";
+        $("#authSubmitBtn").textContent = isSignup ? "✨ Create Account →" : "👤 Login →";
+        $("#authSwitchText").textContent = isSignup ? "Already have an account?" : "Don't have an account?";
+        $("#toggleAuthMode").textContent = isSignup ? "Login Instead →" : "Register Now →";
+        return;
+      }
+      if (e.target.id === "forgotPwdBtn") {
+        const email = $("#loginEmail")?.value.trim();
+        if (!email || !email.includes("@")) { toast("Enter your email address first"); return; }
+        if (!window.SN_FB) { toast("Firebase loading, try again in a second"); return; }
+        try {
+          await window.SN_FB.resetPassword(email);
+          toast("Password reset link sent to your email ✓");
+        } catch (err) {
+          toast(err.message || "Could not send reset email");
+        }
+        return;
+      }
+      if (e.target.id === "googleLoginBtn") {
+        if (location.protocol === "file:") {
+          toast("Google Sign-In requires http/https (open on Vercel or localhost)");
+          return;
+        }
+        if (!window.SN_FB) {
+          toast("Firebase is still loading, please click again");
+          return;
+        }
         try {
           const u = await window.SN_FB.loginWithGoogle();
-          toast(`Welcome ${u.displayName || u.email} ✓`);
-          setTimeout(() => { location.href = targetPage; }, 500);
+          if (u) {
+            toast(`Welcome ${u.displayName || u.email} ✓`);
+            setTimeout(() => { location.href = targetPage; }, 500);
+          }
         } catch (err) {
-          toast("Google Sign-In: Enable Google provider in Firebase Console");
+          if (err.code === "auth/unauthorized-domain") toast("Add this domain in Firebase Auth → Authorized Domains");
+          else if (err.code === "auth/operation-not-allowed") toast("Enable Google Sign-In in Firebase Auth → Sign-in method");
+          else toast(err.message || "Google Sign-In failed");
         }
         return;
       }
@@ -997,18 +1047,40 @@
 
     $("#loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = $("input[type=text]", e.target)?.value.trim();
+      const email = $("#loginEmail")?.value.trim();
       const pwd = $("#loginPwd")?.value;
-      if (window.SN_FB && email && email.includes("@")) {
+
+      if (isSignup) {
+        const name = $("#regName")?.value.trim();
+        const phone = $("#regPhone")?.value.trim();
+        const pwd2 = $("#regPwd2")?.value;
+        if (pwd !== pwd2) { toast("Passwords do not match"); return; }
+        if (!window.SN_FB) { toast("Firebase is loading, try again"); return; }
+        try {
+          await window.SN_FB.registerWithEmail(email, pwd, name, phone);
+          toast("Account created! Welcome to StyleNear ✓");
+          setTimeout(() => { location.href = targetPage; }, 600);
+        } catch (err) {
+          if (err.code === "auth/email-already-in-use") toast("Email already registered — please Login");
+          else if (err.code === "auth/operation-not-allowed") toast("Enable Email/Password in Firebase Auth Console");
+          else toast(err.message || "Sign-up failed");
+        }
+        return;
+      }
+
+      if (window.SN_FB && email) {
         try {
           await window.SN_FB.loginWithEmail(email, pwd);
-          toast("Firebase Login successful! Redirecting...");
+          toast("Login successful! Redirecting...");
           setTimeout(() => { location.href = targetPage; }, 450);
           return;
         } catch (err) {
-          if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
-            toast("Invalid credentials — using demo session");
+          if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found") {
+            toast("Wrong email or password (or click Register Now)");
+            return;
           }
+          toast(err.message || "Login failed");
+          return;
         }
       }
       toast("Login successful! Redirecting...");

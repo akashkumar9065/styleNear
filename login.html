@@ -78,33 +78,46 @@
     </div>
 
     <div style="text-align:center;margin-bottom:1rem">
-      <h3>Login to Your Account</h3>
-      <p class="muted">Continue your shopping journey with us</p>
+      <h3 id="authTitle">Login to Your Account</h3>
+      <p class="muted" id="authSub">Continue your shopping journey with us</p>
     </div>
 
     <form id="loginForm">
-      <label class="field">Mobile Number / Email Address
-        <input type="text" required placeholder="rohit@stylenear.com or +91 98765 43210">
+      <div id="signupFields" hidden>
+        <label class="field">Full Name *
+          <input id="regName" type="text" placeholder="Rohit Kumar">
+        </label>
+        <label class="field">Mobile Number *
+          <input id="regPhone" type="tel" placeholder="+91 98765 43210">
+        </label>
+      </div>
+      <label class="field">Email Address *
+        <input id="loginEmail" type="email" required placeholder="rohit@stylenear.com">
       </label>
-      <label class="field">Password
+      <label class="field">Password *
         <div style="position:relative">
           <input id="loginPwd" type="password" minlength="6" required placeholder="••••••••">
           <button type="button" id="togglePwd" style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);font-size:.9rem">👁</button>
         </div>
       </label>
+      <div id="signupConfirmWrap" hidden>
+        <label class="field">Confirm Password *
+          <input id="regPwd2" type="password" minlength="6" placeholder="••••••••">
+        </label>
+      </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;font-size:.84rem">
         <label style="display:flex;align-items:center;gap:.4rem;font-weight:600"><input type="checkbox" checked> Remember Me</label>
-        <button type="button" data-toast="Password reset link sent to your email" style="color:var(--purple);font-weight:700">Forgot Password?</button>
+        <button type="button" id="forgotPwdBtn" style="color:var(--purple);font-weight:700">Forgot Password?</button>
       </div>
-      <button class="btn wide" type="submit">👤 Login →</button>
+      <button class="btn wide" id="authSubmitBtn" type="submit">👤 Login →</button>
     </form>
 
     <div style="text-align:center;margin:.85rem 0;color:var(--muted);font-size:.8rem;font-weight:700">OR</div>
     <div class="grid g2" style="gap:.6rem">
-      <button type="button" class="btn line sm" data-toast="Google Sign-In ready for OAuth">G Continue with Google</button>
-      <button type="button" class="btn line sm" data-toast="Apple Sign-In ready for OAuth"> Continue with Apple</button>
+      <button type="button" id="googleLoginBtn" class="btn line sm">G Continue with Google</button>
+      <button type="button" class="btn line sm" data-toast="Apple Sign-In coming soon"> Continue with Apple</button>
     </div>
-    <p style="text-align:center;margin-top:1rem;font-size:.85rem">Don't have an account? <a href="account.html" style="color:var(--purple);font-weight:700">Register Now →</a></p>
+    <p style="text-align:center;margin-top:1rem;font-size:.85rem"><span id="authSwitchText">Don't have an account?</span> <button type="button" id="toggleAuthMode" style="color:var(--purple);font-weight:700">Register Now →</button></p>
     <div style="text-align:center;margin-top:.65rem;padding-top:.65rem;border-top:1px solid var(--line)">
       <button type="button" id="openSellerRegBtn" class="btn line sm wide">🏬 Want to Sell? Apply as Shop Owner →</button>
     </div>
