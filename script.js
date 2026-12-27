@@ -1475,14 +1475,18 @@
       const isAdm = window.SN_FB?.isAdminUser();
 
       if (!fbUser || !isAdm) {
+        if ($(".dash-side")) $(".dash-side").hidden = true;
+        if ($(".dash-topbar")) $(".dash-topbar").hidden = true;
         ws.innerHTML = `
-          <div class="box" style="max-width:34rem;margin:3rem auto;text-align:center;padding:2rem">
+          <div class="box" style="max-width:32rem;margin:4rem auto;text-align:center;padding:2rem">
             <h2>🔐 Admin Access Required</h2>
-            <p class="muted" style="margin:.6rem 0 1.2rem">Sign in with your Admin Gmail (<b>akashkumar906552@gmail.com</b>) to unlock full control over Categories, Shops, Cloths, Orders &amp; Coupons.</p>
-            <a class="btn wide" href="login.html?return=admin.html">Sign In as Admin (Google / Email) →</a>
+            <p class="muted" style="margin:.6rem 0 1.2rem">Please sign in with an authorized Admin account to access the StyleNear Control Center.</p>
+            <a class="btn wide" href="login.html?return=admin.html">Sign In as Admin →</a>
           </div>`;
         return;
       }
+      if ($(".dash-side")) $(".dash-side").hidden = false;
+      if ($(".dash-topbar")) $(".dash-topbar").hidden = false;
 
       const store = getStore();
       const pendingReqs = store.shopRequests.filter((r) => r.status === "pending");
@@ -1955,7 +1959,7 @@
       }
     });
 
-    document.addEventListener("sn:auth", async () => {
+    async function initAdmin() {
       if (window.SN_FB?.isAdminUser()) {
         const wsData = await window.SN_FB.fetchAdminWorkspace();
         if (wsData) {
@@ -1965,10 +1969,14 @@
         }
       }
       renderAdmin();
-    });
+    }
 
-    renderAdmin();
+    document.addEventListener("sn:auth", initAdmin);
+    initAdmin();
   }
 
+  if (window.SN_FB?.currentUser) {
+    syncHeaderAuth(window.SN_FB.currentUser, window.SN_FB.role);
+  }
   syncBadges();
 })();
