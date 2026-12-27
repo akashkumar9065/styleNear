@@ -19,6 +19,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  deleteDoc,
   getDocs,
   addDoc,
   query,
@@ -35,6 +36,8 @@ const firebaseConfig = {
   measurementId: "G-LEDML97343"
 };
 
+export const ADMIN_EMAIL = "akashkumar906552@gmail.com";
+
 const app = initializeApp(firebaseConfig);
 try { getAnalytics(app); } catch {}
 const auth = getAuth(app);
@@ -45,7 +48,14 @@ window.SN_FB = {
   app,
   auth,
   db,
+  ADMIN_EMAIL,
   currentUser: null,
+  role: null,
+
+  isAdminUser(user = auth.currentUser, role = window.SN_FB.role) {
+    if (!user) return false;
+    return role === "admin" || String(user.email || "").toLowerCase() === ADMIN_EMAIL;
+  },
 
   async loginWithEmail(email, password) {
     const cred = await signInWithEmailAndPassword(auth, email, password);
@@ -102,15 +112,70 @@ window.SN_FB = {
 
   async fetchPublicCatalog() {
     try {
-      const [shopsSnap, prodsSnap] = await Promise.all([
+      const [catsSnap, shopsSnap, prodsSnap, cpnsSnap] = await Promise.all([
+        getDocs(collection(db, "categories")),
         getDocs(query(collection(db, "shops"), where("active", "==", true))),
-        getDocs(query(collection(db, "products"), where("status", "==", "approved")))
+        getDocs(query(collection(db, "products"), where("status", "==", "approved"))),
+        getDocs(collection(db, "coupons"))
       ]);
-      const shops = shopsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      const products = prodsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      return { shops, products };
+      return {
+        categories: catsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+        shops: shopsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+        products: prodsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+        coupons: cpnsSnap.docs.map((d) => ({ code: d.id, ...d.data() }))
+      };
     } catch {
       return null;
+    }
+  },
+
+  async fetchAdminWorkspace() {
+    try {
+      const [cats, shops, prods, reqs, ords, cpns, tkts] = await Promise.all([
+        getDocs(collection(db, "categories")),
+        getDocs(collection(db, "shops")),
+        getDocs(collection(db, "products")),
+        getDocs(collection(db, "shopRequests")),
+        getDocs(collection(db, "orders")),
+        getDocs(collection(db, "coupons")),
+        getDocs(collection(db, "tickets"))
+      ]);
+      return {
+        categories: cats.docs.map((d) => ({ id: d.id, ...d.data() })),
+        shops: shops.docs.map((d) => ({ id: d.id, ...d.data() })),
+        products: prods.docs.map((d) => ({ id: d.id, ...d.data() })),
+        shopRequests: reqs.docs.map((d) => ({ id: d.id, ...d.data() })),
+        orders: ords.docs.map((d) => ({ id: d.id, ...d.data() })),
+        coupons: cpns.docs.map((d) => ({ code: d.id, ...d.data() })),
+        tickets: tkts.docs.map((d) => ({ id: d.id, ...d.data() }))
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  async saveDoc(col, id, data) {
+    return setDoc(doc(db, col, String(id)), data, { merge: true });
+  },
+
+  async removeDoc(col, id) {
+    return deleteDoc(doc(db, col, String(id)));
+  },
+
+  async createOrderInFirestore(order) {
+    const uid = auth.currentUser?.uid || "guest";
+    const id = order.id || ("SN_" + Date.now());
+    await setDoc(doc(db, "orders", id), { ...order, id, uid, createdAt: new Date().toISOString() });
+    return id;
+  },
+
+  async fetchUserOrders(uid) {
+    if (!uid) return [];
+    try {
+      const snap = await getDocs(query(collection(db, "orders"), where("uid", "==", uid)));
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+    } catch {
+      return [];
     }
   },
 
@@ -183,7 +248,8 @@ onAuthStateChanged(auth, async (user) => {
   window.SN_FB.currentUser = user;
   if (user) {
     const tokenRes = await user.getIdTokenResult().catch(() => null);
-    window.SN_FB.role = tokenRes?.claims?.role || "user";
+    const emailIsAdmin = String(user.email || "").toLowerCase() === ADMIN_EMAIL;
+    window.SN_FB.role = emailIsAdmin ? "admin" : (tokenRes?.claims?.role || "user");
   } else {
     window.SN_FB.role = null;
   }

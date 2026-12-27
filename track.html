@@ -66,11 +66,11 @@
       <span class="pill green" id="trackStatus">● Out for Delivery</span>
     </div>
 
-    <ol class="steps-track">
-      <li class="done"><b>Order Placed</b>11:24 AM</li>
-      <li class="done"><b>Preparing</b>11:40 AM</li>
-      <li class="done"><b>Out for Delivery</b>12:20 PM</li>
-      <li><b>Delivered</b>ETA: 12:45 PM</li>
+    <ol class="steps-track" id="trackSteps">
+      <li><b>Order Placed</b>—</li>
+      <li><b>Preparing</b>—</li>
+      <li><b>Out for Delivery</b>—</li>
+      <li><b>Delivered</b>—</li>
     </ol>
 
     <div class="grid side-r">
@@ -78,10 +78,10 @@
         <img id="trackMapImg" src="images/pages/map.jpg" alt="Live delivery route map" style="transition:transform .2s">
         <div class="map-chip live">📍 Live Location <span style="color:var(--green)">• Updated 1 min ago</span></div>
         <div class="map-chip rider-top">
-          <img src="images/pages/avatar.jpg" alt="Rider Arjun">
-          <div><b>Rider: Arjun</b><div style="color:var(--purple);font-size:.76rem">ETA: 15 min</div></div>
+          <img src="images/pages/avatar.jpg" alt="Rider">
+          <div><b id="trackRiderTop">Rider: Assigning...</b><div style="color:var(--purple);font-size:.76rem">Live Route</div></div>
         </div>
-        <div class="map-chip rider-bot">🛵 <b>Rider: Arjun</b> <span class="muted">⭐ 4.8 (1.2k deliveries)</span></div>
+        <div class="map-chip rider-bot">🛵 <b id="trackRiderBot">Rider: Assigning...</b></div>
         <div class="map-zoom">
           <button id="zoomIn" aria-label="Zoom In">+</button>
           <button id="zoomOut" aria-label="Zoom Out">−</button>
@@ -91,29 +91,15 @@
 
       <div class="box" style="background:#faf8ff">
         <div class="box-head"><h3>🕒 Order Timeline</h3></div>
-        <ul class="timeline">
-          <li><span class="tl-dot">✓</span><div><b>Order Placed</b><div class="muted">Apr 26, 11:24 AM — Order confirmed</div></div></li>
-          <li><span class="tl-dot">✓</span><div><b>Preparing Your Order</b><div class="muted">Apr 26, 11:40 AM — Packed by shop</div></div></li>
-          <li><span class="tl-dot active">🚚</span><div><b>Out for Delivery</b><div class="muted">Apr 26, 12:20 PM — Rider is on the way</div></div></li>
-          <li><span class="tl-dot pending">•</span><div><b>Delivered</b><div class="muted">ETA: 12:45 PM — Enjoy your order!</div></div></li>
-        </ul>
+        <ul class="timeline" id="trackTimeline"></ul>
       </div>
     </div>
   </section>
 
   <div class="grid side-r">
     <section class="box">
-      <div class="box-head"><h3>🛍 Order Items (2)</h3></div>
-      <div class="grid g2">
-        <div class="box" style="display:flex;gap:.85rem;align-items:center;padding:.8rem">
-          <img src="images/pages/dress.jpg" alt="" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:.6rem">
-          <div><b>Women's Fashion Dress</b><div class="muted">Size: M | Color: Purple</div><strong style="color:var(--purple)">₹1,499</strong></div>
-        </div>
-        <div class="box" style="display:flex;gap:.85rem;align-items:center;padding:.8rem">
-          <img src="images/pages/shoe.jpg" alt="" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:.6rem">
-          <div><b>Men's White Sneakers</b><div class="muted">Size: 9 | Brand: Nike</div><strong style="color:var(--purple)">₹2,499</strong></div>
-        </div>
-      </div>
+      <div class="box-head"><h3 id="trackItemsHead">🛍 Order Items</h3></div>
+      <div class="grid g2" id="trackItemsList"></div>
     </section>
 
     <div class="grid">

@@ -6,10 +6,19 @@ service cloud.firestore {
       return request.auth != null;
     }
     function isAdmin() {
-      return isSignedIn() && request.auth.token.role == 'admin';
+      return isSignedIn() && (
+        request.auth.token.role == 'admin' ||
+        request.auth.token.email == 'akashkumar906552@gmail.com'
+      );
     }
     function isShopOwner() {
       return isSignedIn() && request.auth.token.role == 'shop_owner';
+    }
+
+    // Categories: public read, Admin-only write
+    match /categories/{catId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     // Public catalog: only Admin-approved products and active shops are readable by everyone
@@ -21,23 +30,23 @@ service cloud.firestore {
 
     match /products/{productId} {
       allow read: if resource.data.status == 'approved' || isAdmin() || (isShopOwner() && resource.data.ownerUid == request.auth.uid);
-      // Shop owners can submit new products ONLY with status == 'pending'; only Admin can approve/hide
       allow create: if isAdmin() || (isShopOwner() && request.resource.data.status == 'pending' && request.resource.data.ownerUid == request.auth.uid);
       allow update: if isAdmin() || (isShopOwner() && resource.data.ownerUid == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'ownerUid']));
       allow delete: if isAdmin();
     }
 
-    // Seller onboarding requests: anyone signed in can submit as 'pending'; only Admin can read/approve/reject
+    // Seller onboarding requests
     match /shopRequests/{reqId} {
       allow create: if isSignedIn() && request.resource.data.status == 'pending' && request.resource.data.ownerUid == request.auth.uid;
       allow read: if isAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
       allow update, delete: if isAdmin();
     }
 
-    // Orders & Wallet: strictly locked from client writes — only Vercel Admin SDK APIs can write
+    // Orders: user can read own orders; Admin can read/update all orders (for Preparing -> Delivered lifecycle)
     match /orders/{orderId} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid) || (isShopOwner() && resource.data.shopOwnerUid == request.auth.uid);
-      allow write: if false;
+      allow create: if isAdmin() || (isSignedIn() && request.resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
     }
 
     match /users/{uid} {
@@ -47,7 +56,7 @@ service cloud.firestore {
     }
 
     match /coupons/{code} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isAdmin();
     }
 
@@ -56,7 +65,6 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
-    // Per-user isolated Cart & Wishlist: only the owning user can read/write
     match /carts/{uid} {
       allow read, write: if isSignedIn() && request.auth.uid == uid;
     }

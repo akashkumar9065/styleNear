@@ -29,61 +29,22 @@
     return shop.dist || 1.2;
   }
 
-  // ===== 1. UNIFIED MARKETPLACE SEED DATA =====
+  // ===== 1. EMPTY STORE (100% Admin & Firestore Controlled — Zero Hardcoded Items) =====
   const SEED = {
-    products: [
-      { id: 1, name: "Men's Navy Shirt", price: 999, mrp: 1599, stock: 24, img: "images/p1.jpg", modes: ["online", "offline"], cat: "Men's Fashion", shopId: "s0", shop: "StyleHub Fashion", rating: 4.5, status: "approved", featured: true },
-      { id: 2, name: "Printed Purple Dress", price: 1299, mrp: 2199, stock: 18, img: "images/p2.jpg", modes: ["online"], cat: "Women's Fashion", shopId: "s4", shop: "Zara Fashion", rating: 4.7, status: "approved", featured: true },
-      { id: 3, name: "White Sneakers", price: 2199, mrp: 3499, stock: 15, img: "images/p3.jpg", modes: ["online", "offline"], cat: "Footwear", shopId: "s2", shop: "Super Style", rating: 4.6, status: "approved", featured: true },
-      { id: 4, name: "Men's Green Overshirt", price: 1199, mrp: 1899, stock: 12, img: "images/p4.jpg", modes: ["online", "offline"], cat: "Men's Fashion", shopId: "s1", shop: "Fashion Hub", rating: 4.4, status: "approved", featured: true },
-      { id: 5, name: "Pink Summer Dress", price: 1499, mrp: 2499, stock: 20, img: "images/p5.jpg", modes: ["online", "offline"], cat: "Women's Fashion", shopId: "s5", shop: "Style Corner", rating: 4.8, status: "approved", featured: true },
-      { id: 6, name: "Classic White Sneakers", price: 2499, mrp: 3999, stock: 10, img: "images/p6.jpg", modes: ["online"], cat: "Footwear", shopId: "s2", shop: "Super Style", rating: 4.7, status: "approved", featured: true },
-      { id: 7, name: "Women's White Shirt", price: 899, mrp: 1499, stock: 30, img: "images/p7.jpg", modes: ["online", "offline"], cat: "Women's Fashion", shopId: "s3", shop: "Trendy Looks", rating: 4.5, status: "approved", featured: true },
-      { id: 8, name: "Men's Maroon Hoodie", price: 1399, mrp: 2299, stock: 14, img: "images/p8.jpg", modes: ["online", "offline"], cat: "Men's Fashion", shopId: "s6", shop: "Fashion First", rating: 4.6, status: "approved", featured: true },
-      { id: 9, name: "Linen Casual Kurta", price: 1099, mrp: 1799, stock: 2, img: "images/pages/polo.jpg", modes: ["offline"], cat: "Men's Fashion", shopId: "s1", shop: "Fashion Hub", rating: 4.5, status: "pending", featured: false }
-    ],
-    shops: [
-      { id: "s0", name: "StyleHub Fashion", owner: "Vikram Rao", mono: "SH", color: "purple", type: "on", rating: 4.6, reviews: "12.5k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s0.jpg", cats: ["Men", "Women", "Kids"], fullCats: ["Men's Fashion", "Women's Fashion", "Kids Fashion"], active: true, sales: 412000, orders: 910 },
-      { id: "s1", name: "Fashion Hub", owner: "Karan Shetty", mono: "FH", color: "dark", type: "off", rating: 4.5, reviews: "8.7k", dist: 1.2, lat: 12.8755, lng: 74.8442, delivery: "1.2 km away", img: "images/pages/s1.jpg", cats: ["Men", "Women", "Accessories"], fullCats: ["Men's Fashion", "Women's Fashion", "Accessories"], active: true, sales: 312400, orders: 842 },
-      { id: "s2", name: "Super Style", owner: "Ananya Bhat", mono: "S", color: "dark", type: "on", rating: 4.7, reviews: "15.2k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s2.jpg", cats: ["Footwear", "Sports", "Casual"], fullCats: ["Footwear"], active: true, sales: 356000, orders: 780 },
-      { id: "s3", name: "Trendy Looks", owner: "Meera Pai", mono: "TL", color: "orange", type: "off", rating: 4.4, reviews: "6.3k", dist: 2.1, lat: 12.8662, lng: 74.8610, delivery: "2.1 km away", img: "images/pages/s3.jpg", cats: ["Men", "Women", "Kids"], fullCats: ["Men's Fashion", "Women's Fashion", "Kids Fashion"], active: true, sales: 287300, orders: 721 },
-      { id: "s4", name: "Zara Fashion", owner: "Rhea D'Souza", mono: "Z", color: "dark", type: "on", rating: 4.8, reviews: "21.1k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s4.jpg", cats: ["Men", "Women", "Luxury"], fullCats: ["Men's Fashion", "Women's Fashion"], active: true, sales: 192800, orders: 455 },
-      { id: "s5", name: "Style Corner", owner: "Imran Khan", mono: "SC", color: "dark", type: "off", rating: 4.5, reviews: "7.4k", dist: 0.8, lat: 12.8705, lng: 74.8438, delivery: "0.8 km away", img: "images/pages/s5.jpg", cats: ["Men", "Women", "Accessories"], fullCats: ["Men's Fashion", "Women's Fashion", "Accessories"], active: true, sales: 241200, orders: 608 },
-      { id: "s6", name: "Fashion First", owner: "Nikhil Kamath", mono: "F", color: "purple", type: "on", rating: 4.6, reviews: "9.8k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s6.jpg", cats: ["Men", "Women", "Kids"], fullCats: ["Men's Fashion", "Women's Fashion", "Kids Fashion"], active: true, sales: 175400, orders: 390 },
-      { id: "s7", name: "Dress Up", owner: "Pooja Hegde", mono: "DU", color: "dark", type: "off", rating: 4.3, reviews: "5.9k", dist: 3.4, lat: 12.8902, lng: 74.8595, delivery: "3.4 km away", img: "images/pages/s7.jpg", cats: ["Men", "Women"], fullCats: ["Men's Fashion", "Women's Fashion"], active: true, sales: 149000, orders: 312 }
-    ],
-    shopRequests: [
-      { id: "req1", shopName: "Mangaluru Silks", owner: "Suresh Shenoy", phone: "+91 98450 11223", email: "silk@mangaluru.in", type: "off", area: "Hampankatta (1.5 km)", gst: "29ABCDE1234F1Z5", cats: ["Women's Fashion", "Kids Fashion"], status: "pending", date: "Today, 10:15 AM" },
-      { id: "req2", shopName: "Urban Threads", owner: "Aditi Verma", phone: "+91 99001 44556", email: "aditi@urbanthreads.in", type: "on", area: "Warehouse / Online", gst: "29FGHIJ5678K1Z2", cats: ["Men's Fashion", "Accessories"], status: "pending", date: "Yesterday" }
-    ],
-    orders: [
-      { id: "#SN123456", customer: "Rohit Kumar", shop: "StyleHub & Fashion Hub", date: "Apr 26, 2025 • 11:24 AM", status: "Out for Delivery", stClass: "out", rider: "Arjun", amount: 3998, payment: "Cashfree UPI (Paid)", returnReq: null, items: [{ name: "Women's Fashion Dress", meta: "Size: M | Color: Purple", price: 1499, img: "images/pages/dress.jpg" }, { name: "Men's White Sneakers", meta: "Size: 9 | Brand: Nike", price: 2499, img: "images/pages/shoe.jpg" }] },
-      { id: "#SN123455", customer: "Priya Sharma", shop: "Fashion Hub", date: "Apr 24, 2025 • 02:15 PM", status: "Delivered", stClass: "delivered", rider: "Rahul", amount: 2499, payment: "Cashfree Card (Paid)", returnReq: null, items: [{ name: "Men's White Sneakers", meta: "Size: 9 | Brand: Nike", price: 2499, img: "images/pages/shoe.jpg" }] },
-      { id: "#SN123454", customer: "Sneha Nair", shop: "Trendy Looks", date: "Apr 22, 2025 • 10:20 AM", status: "Shipped", stClass: "shipped", rider: "Vikram", amount: 1299, payment: "COD", returnReq: null, items: [{ name: "Black Formal Shirt", meta: "Size: L | Color: Black", price: 1299, img: "images/pages/black.jpg" }] }
-    ],
-    coupons: [
-      { code: "STYLE10", type: "flat", value: 250, minOrder: 1000, active: true },
-      { code: "LOCAL50", type: "flat", value: 50, minOrder: 300, active: true }
-    ],
-    customers: [
-      { id: "u1", name: "Rohit Kumar", phone: "+91 98765 43210", email: "rohit@stylenear.com", orders: 12, returns: 0, risk: "Low", blocked: false },
-      { id: "u2", name: "Priya Sharma", phone: "+91 98112 33445", email: "priya@mail.com", orders: 8, returns: 1, risk: "Low", blocked: false },
-      { id: "u3", name: "Aman Khan", phone: "+91 97400 88991", email: "aman@mail.com", orders: 5, returns: 4, risk: "High (COD Abuse)", blocked: false }
-    ],
-    tickets: [
-      { id: "TKT-101", name: "Priya Sharma", email: "priya@mail.com", message: "Need size exchange M to L for Order #SN123455", status: "Open", date: "1 hr ago" }
-    ],
+    categories: [],
+    products: [],
+    shops: [],
+    shopRequests: [],
+    orders: [],
+    coupons: [],
+    customers: [],
+    tickets: [],
     commissionRate: 10
   };
 
-  const DEFAULT_CART = [
-    { id: 5, n: "Women's Floral Dress", p: 1499, mrp: 2499, meta: "Size: M | Color: Purple", img: "images/pages/dress.jpg", kind: "on", q: 1, checked: true },
-    { id: 6, n: "Men's White Sneakers", p: 2499, mrp: 3999, meta: "Size: 9 | Brand: Nike", img: "images/pages/shoe.jpg", kind: "on", q: 1, checked: true },
-    { id: 4, n: "Men's Polo T-Shirt", p: 799, mrp: 1199, meta: "From: Fashion Hub (1.2 km)", img: "images/pages/polo.jpg", kind: "off", q: 1, checked: true }
-  ];
+  const DEFAULT_CART = [];
   const DEFAULT_ADDR = [
-    { label: "Rohit Kumar", line: "123, MG Road, Mangaluru, Karnataka - 575001", def: true },
-    { label: "Home", line: "2nd Cross, Kankanady, Mangaluru, Karnataka - 575002", def: false }
+    { label: "Home", line: "123, MG Road, Mangaluru, Karnataka - 575001", def: true }
   ];
 
   // ===== 2. STORAGE ENGINE =====
@@ -347,7 +308,20 @@
     let mode = "online";
     const wish = getWish();
 
+    function renderHomeCategories() {
+      const box = $("#homeCats");
+      if (!box) return;
+      const cats = getStore().categories || [];
+      if (!cats.length) {
+        box.innerHTML = `<p class="muted" style="grid-column:1/-1;text-align:center;padding:1rem">Categories will appear here once Admin adds them.</p>`;
+        return;
+      }
+      box.innerHTML = cats.map((c) => `
+        <a href="shops.html?cat=${encodeURIComponent(c.name)}"><img src="${esc(c.img || "images/cat-men.jpg")}" alt="${esc(c.name)}">${esc(c.name)}</a>`).join("");
+    }
+
     function renderHomeProducts() {
+      renderHomeCategories();
       const store = getStore();
       const activeShops = store.shops.filter((s) => s.active);
       const activeShopIds = new Set(activeShops.map((s) => s.id));
@@ -403,9 +377,13 @@
         </article>`;
       }).join("");
       $("#empty").hidden = list.length > 0;
+      if (!list.length) {
+        $("#empty").textContent = store.products.length ? "Koi product nahi mila." : "No products live yet — Admin can add products from Admin Control Center.";
+      }
     }
 
     document.addEventListener("sn:locchange", renderHomeProducts);
+    document.addEventListener("sn:catalog", renderHomeProducts);
 
     function setMode(m) {
       mode = m;
@@ -498,15 +476,34 @@
     renderHomeProducts();
   }
 
+  // ===== 5B. LIVE FIRESTORE CATALOG SYNC (ALL CUSTOMER PAGES) =====
+  if (window.SN_FB) {
+    window.SN_FB.fetchPublicCatalog().then((res) => {
+      if (!res) return;
+      const store = getStore();
+      store.categories = res.categories || [];
+      store.shops = res.shops || [];
+      store.products = res.products || [];
+      store.coupons = res.coupons || [];
+      saveStore(store);
+      document.dispatchEvent(new Event("sn:catalog"));
+    });
+  }
+
   // ===== 6. SHOPS PAGE (shops.html) =====
   if ($("#shopsGrid")) {
     let shopMode = "all";
     const params = new URLSearchParams(location.search);
     if (params.get("q") && $("#search")) $("#search").value = params.get("q");
+    if (params.get("cat")) {
+      const targetCat = params.get("cat");
+      $$('input[name="scat"]').forEach((cb) => { if (cb.value === targetCat) cb.checked = true; });
+    }
     if (params.get("mode") === "off") {
       shopMode = "off";
       $$(".hero-toggle button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.smode === "off"));
     }
+    document.addEventListener("sn:catalog", () => { renderShops(); });
 
     function renderShops() {
       const store = getStore();
@@ -665,10 +662,21 @@
       const total = Math.max(0, sub + fee - disc);
       $("#sumOnLabel").textContent = `Online Products (${onQty} items)`;
       $("#sumOffLabel").textContent = `Offline Products (${offQty} items)`;
+      if ($("#sumSub")) $("#sumSub").textContent = money(sub);
       $("#sumOn").textContent = money(onSum);
       $("#sumOff").textContent = money(offSum);
       $("#sumFee").textContent = money(fee);
       $("#sumTotal").textContent = money(total);
+
+      const likeBox = $("#cartLikeGrid");
+      if (likeBox) {
+        const picks = getStore().products.filter((p) => p.status === "approved").slice(0, 5);
+        likeBox.innerHTML = picks.map((p) => `
+          <div class="card">
+            <div class="photo"><img src="${esc(p.img)}" alt="${esc(p.name)}"></div>
+            <div class="info"><h4>${esc(p.name)}</h4><strong>${money(p.price)}</strong><button class="btn add" data-like-add="${esc(p.id)}|${esc(p.name)}|${p.price}|${esc(p.img)}">Add to Cart</button></div>
+          </div>`).join("") || `<p class="muted" style="grid-column:1/-1">Add products from Admin to see recommendations.</p>`;
+      }
     }
 
     document.addEventListener("click", (e) => {
@@ -767,32 +775,43 @@
             } catch {}
           }
 
-          // Local / Demo fallback
+          // Firestore + Local Order Creation (works seamlessly even before Cashfree keys are added)
           const store = getStore();
-          const newId = "#SN" + Math.floor(100000 + Math.random() * 900000);
-          const amt = Number(total.replace(/[^0-9]/g, ""));
-          store.orders.unshift({
+          const newId = "SN_" + Date.now();
+          const fee = pickupMode === "pickup" ? 0 : 49;
+          const sub = cart.reduce((s, c) => s + c.p * c.q, 0);
+          const amt = Math.max(1, sub + fee - (appliedCoupon ? (appliedCoupon.type === "pct" ? Math.round((sub * appliedCoupon.value) / 100) : appliedCoupon.value) : 0));
+          const curUser = window.SN_FB?.currentUser;
+          const orderObj = {
             id: newId,
-            customer: "Rohit Kumar",
+            uid: curUser?.uid || "guest",
+            customer: curUser?.displayName || curUser?.email || "Guest Shopper",
+            email: curUser?.email || "",
             shop: "StyleNear Fulfilled",
-            date: "Just Now",
+            date: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
             status: "Preparing",
             stClass: "preparing",
-            rider: "Unassigned",
+            rider: pickupMode === "pickup" ? "Store Pickup (20 min)" : "Assigning Rider",
+            pickupMode,
+            address: addr,
             amount: amt,
-            payment: payMode === "COD" ? "COD" : "Cashfree Paid",
+            payment: payMode === "COD" ? "COD" : "Paid",
             returnReq: null,
-            items: cart.map((c) => ({ name: c.n, meta: c.meta, price: c.p, img: c.img }))
-          });
+            items: cart.map((c) => ({ id: c.id, name: c.n, meta: c.meta, price: c.p, qty: c.q, img: c.img }))
+          };
+          if (window.SN_FB) {
+            try { await window.SN_FB.createOrderInFirestore(orderObj); } catch {}
+          }
+          store.orders.unshift(orderObj);
           cart.forEach((c) => {
-            const p = store.products.find((x) => x.id === c.id || x.name === c.n);
+            const p = store.products.find((x) => String(x.id) === String(c.id) || x.name === c.n);
             if (p) p.stock = Math.max(0, p.stock - c.q);
           });
           saveStore(store);
           setCart(getCart().filter((i) => i.checked === false));
           closeModal();
           toast(`Order ${newId} placed! ✓`);
-          setTimeout(() => { location.href = "track.html"; }, 900);
+          setTimeout(() => { location.href = `track.html?order_id=${encodeURIComponent(newId)}`; }, 700);
         });
       }
     });
@@ -807,15 +826,21 @@
       }
     });
     document.addEventListener("sn:cartsync", renderCart);
+    document.addEventListener("sn:catalog", renderCart);
     renderCart();
   }
 
   // ===== 7B. PRODUCT DETAIL PAGE (product.html) =====
   if ($("#productDetail")) {
-    const store = getStore();
-    const pid = Number(new URLSearchParams(location.search).get("id") || 1);
-    const p = store.products.find((x) => x.id === pid) || store.products[0];
-    const shopObj = store.shops.find((s) => s.id === p.shopId);
+    function renderProductDetail() {
+      const store = getStore();
+      const pid = new URLSearchParams(location.search).get("id") || "1";
+      const p = store.products.find((x) => String(x.id) === String(pid)) || store.products[0];
+      if (!p) {
+        $("#productDetail").innerHTML = `<div class="box" style="text-align:center;padding:2rem"><h2>Product Loading...</h2><p class="muted">If no products appear, Admin can publish products from Admin Control Center.</p></div>`;
+        return;
+      }
+      const shopObj = store.shops.find((s) => s.id === p.shopId);
     const dist = shopObj && shopObj.type === "off" ? shopDistanceKm(shopObj) : null;
     const pct = Math.round((1 - p.price / p.mrp) * 100);
     let selSize = "M";
@@ -874,17 +899,66 @@
       addToCart({ id: p.id, n: p.name, p: p.price, mrp: p.mrp, img: p.img, size: selSize, kind: selFulfill === "pickup" ? "off" : "on", meta: `Size: ${selSize} | ${selFulfill === "pickup" ? "20-Min Pickup" : p.shop}` });
       location.href = "cart.html";
     });
+    }
+    document.addEventListener("sn:catalog", renderProductDetail);
+    renderProductDetail();
   }
 
   // ===== 8. TRACK ORDER PAGE (track.html) =====
   if ($("#trackOrderId")) {
-    const ord = getStore().orders[0];
-    if (ord) {
+    const reqOrderId = new URLSearchParams(location.search).get("order_id");
+
+    function renderTrackOrder(ord) {
+      if (!ord) {
+        $("#trackOrderId").textContent = "No Active Orders";
+        $("#trackDate").textContent = "Place an order from your cart to track it live here.";
+        $("#trackStatus").textContent = "—";
+        return;
+      }
       $("#trackOrderId").textContent = `Order ${ord.id}`;
-      $("#trackDate").textContent = `Ordered on: ${ord.date} • ${ord.payment}`;
+      $("#trackDate").textContent = `Ordered on: ${ord.date || "Just Now"} • ${ord.payment || "Paid"}`;
       $("#trackStatus").textContent = `● ${ord.status}`;
       $("#trackStatus").className = `pill ${statusClass(ord.status) === "delivered" ? "green" : "warn"}`;
+
+      const stepIdx = ord.status === "Delivered" ? 4 : (ord.status === "Out for Delivery" || ord.status === "Shipped") ? 3 : ord.status === "Preparing" ? 2 : 1;
+      const labels = [
+        ["Order Placed", "Order confirmed"],
+        ["Preparing", "Packed by shop"],
+        ["Out for Delivery", ord.pickupMode === "pickup" ? "Ready for pickup" : "Rider on the way"],
+        ["Delivered", "Order completed"]
+      ];
+      if ($("#trackSteps")) {
+        $("#trackSteps").innerHTML = labels.map((l, i) => `<li class="${i < stepIdx ? "done" : ""}"><b>${l[0]}</b>${i < stepIdx ? "✓ Done" : l[1]}</li>`).join("");
+      }
+      if ($("#trackTimeline")) {
+        $("#trackTimeline").innerHTML = labels.map((l, i) => `
+          <li><span class="tl-dot ${i + 1 === stepIdx ? "active" : i < stepIdx ? "" : "pending"}">${i < stepIdx ? "✓" : i + 1 === stepIdx ? "🚚" : "•"}</span>
+          <div><b>${l[0]}</b><div class="muted">${l[1]}</div></div></li>`).join("");
+      }
+      if ($("#trackRiderTop")) $("#trackRiderTop").textContent = `Rider: ${ord.rider || "Assigning..."}`;
+      if ($("#trackRiderBot")) $("#trackRiderBot").textContent = `Rider: ${ord.rider || "Assigning..."}`;
+      if ($("#trackItemsHead")) $("#trackItemsHead").textContent = `🛍 Order Items (${(ord.items || []).length})`;
+      if ($("#trackItemsList")) {
+        $("#trackItemsList").innerHTML = (ord.items || []).map((it) => `
+          <div class="box" style="display:flex;gap:.85rem;align-items:center;padding:.8rem">
+            <img src="${esc(it.img || "images/p1.jpg")}" alt="" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:.6rem">
+            <div><b>${esc(it.name)}</b><div class="muted">${esc(it.meta || "Size: M")} × ${it.qty || 1}</div><strong style="color:var(--purple)">${money(it.price)}</strong></div>
+          </div>`).join("");
+      }
     }
+
+    async function loadTrack() {
+      const localOrders = getStore().orders || [];
+      let ord = reqOrderId ? localOrders.find((o) => o.id === reqOrderId) : localOrders[0];
+      if (!ord && window.SN_FB?.currentUser) {
+        const fbOrders = await window.SN_FB.fetchUserOrders(window.SN_FB.currentUser.uid);
+        ord = reqOrderId ? fbOrders.find((o) => o.id === reqOrderId) : fbOrders[0];
+      }
+      renderTrackOrder(ord);
+    }
+
+    document.addEventListener("sn:auth", loadTrack);
+    loadTrack();
     let zoom = 1;
     document.addEventListener("click", (e) => {
       if (e.target.id === "zoomIn") { zoom = Math.min(1.4, zoom + 0.15); $("#trackMapImg").style.transform = `scale(${zoom})`; }
@@ -1354,84 +1428,116 @@
     renderShopDash();
   }
 
-  // ===== 13. ADMIN CONTROL CENTER (admin.html) =====
+  // ===== 13. ADMIN CONTROL CENTER (admin.html — akashkumar906552@gmail.com) =====
   if ($("#adminWorkspace")) {
     let adminTab = "dashboard";
 
+    const STARTER_CATALOG = {
+      categories: [
+        { id: "c1", name: "Men's Fashion", img: "images/cat-men.jpg" },
+        { id: "c2", name: "Women's Fashion", img: "images/cat-women.jpg" },
+        { id: "c3", name: "Kids Fashion", img: "images/cat-kids.jpg" },
+        { id: "c4", name: "Footwear", img: "images/cat-footwear.jpg" },
+        { id: "c5", name: "Accessories", img: "images/cat-accessories.jpg" },
+        { id: "c6", name: "Beauty & Care", img: "images/cat-beauty.jpg" },
+        { id: "c7", name: "Home & Living", img: "images/cat-home.jpg" },
+        { id: "c8", name: "Gifts & More", img: "images/cat-gifts.jpg" }
+      ],
+      shops: [
+        { id: "s0", name: "StyleHub Fashion", owner: "Vikram Rao", mono: "SH", color: "purple", type: "on", rating: 4.6, reviews: "12.5k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s0.jpg", cats: ["Men", "Women", "Kids"], fullCats: ["Men's Fashion", "Women's Fashion", "Kids Fashion"], active: true, sales: 412000, orders: 910 },
+        { id: "s1", name: "Fashion Hub", owner: "Karan Shetty", mono: "FH", color: "dark", type: "off", rating: 4.5, reviews: "8.7k", dist: 1.2, lat: 12.8755, lng: 74.8442, delivery: "1.2 km away", img: "images/pages/s1.jpg", cats: ["Men", "Women", "Accessories"], fullCats: ["Men's Fashion", "Women's Fashion", "Accessories"], active: true, sales: 312400, orders: 842 },
+        { id: "s2", name: "Super Style", owner: "Ananya Bhat", mono: "S", color: "dark", type: "on", rating: 4.7, reviews: "15.2k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s2.jpg", cats: ["Footwear", "Sports", "Casual"], fullCats: ["Footwear"], active: true, sales: 356000, orders: 780 },
+        { id: "s3", name: "Trendy Looks", owner: "Meera Pai", mono: "TL", color: "orange", type: "off", rating: 4.4, reviews: "6.3k", dist: 2.1, lat: 12.8662, lng: 74.8610, delivery: "2.1 km away", img: "images/pages/s3.jpg", cats: ["Men", "Women", "Kids"], fullCats: ["Men's Fashion", "Women's Fashion", "Kids Fashion"], active: true, sales: 287300, orders: 721 },
+        { id: "s4", name: "Zara Fashion", owner: "Rhea D'Souza", mono: "Z", color: "dark", type: "on", rating: 4.8, reviews: "21.1k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s4.jpg", cats: ["Men", "Women", "Luxury"], fullCats: ["Men's Fashion", "Women's Fashion"], active: true, sales: 192800, orders: 455 },
+        { id: "s5", name: "Style Corner", owner: "Imran Khan", mono: "SC", color: "dark", type: "off", rating: 4.5, reviews: "7.4k", dist: 0.8, lat: 12.8705, lng: 74.8438, delivery: "0.8 km away", img: "images/pages/s5.jpg", cats: ["Men", "Women", "Accessories"], fullCats: ["Men's Fashion", "Women's Fashion", "Accessories"], active: true, sales: 241200, orders: 608 },
+        { id: "s6", name: "Fashion First", owner: "Nikhil Kamath", mono: "F", color: "purple", type: "on", rating: 4.6, reviews: "9.8k", dist: 0, delivery: "Fast Delivery (2–5 days)", img: "images/pages/s6.jpg", cats: ["Men", "Women", "Kids"], fullCats: ["Men's Fashion", "Women's Fashion", "Kids Fashion"], active: true, sales: 175400, orders: 390 },
+        { id: "s7", name: "Dress Up", owner: "Pooja Hegde", mono: "DU", color: "dark", type: "off", rating: 4.3, reviews: "5.9k", dist: 3.4, lat: 12.8902, lng: 74.8595, delivery: "3.4 km away", img: "images/pages/s7.jpg", cats: ["Men", "Women"], fullCats: ["Men's Fashion", "Women's Fashion"], active: true, sales: 149000, orders: 312 }
+      ],
+      products: [
+        { id: "1", name: "Men's Navy Shirt", price: 999, mrp: 1599, stock: 24, img: "images/p1.jpg", modes: ["online", "offline"], cat: "Men's Fashion", shopId: "s0", shop: "StyleHub Fashion", rating: 4.5, status: "approved", featured: true },
+        { id: "2", name: "Printed Purple Dress", price: 1299, mrp: 2199, stock: 18, img: "images/p2.jpg", modes: ["online"], cat: "Women's Fashion", shopId: "s4", shop: "Zara Fashion", rating: 4.7, status: "approved", featured: true },
+        { id: "3", name: "White Sneakers", price: 2199, mrp: 3499, stock: 15, img: "images/p3.jpg", modes: ["online", "offline"], cat: "Footwear", shopId: "s2", shop: "Super Style", rating: 4.6, status: "approved", featured: true },
+        { id: "4", name: "Men's Green Overshirt", price: 1199, mrp: 1899, stock: 12, img: "images/p4.jpg", modes: ["online", "offline"], cat: "Men's Fashion", shopId: "s1", shop: "Fashion Hub", rating: 4.4, status: "approved", featured: true },
+        { id: "5", name: "Pink Summer Dress", price: 1499, mrp: 2499, stock: 20, img: "images/p5.jpg", modes: ["online", "offline"], cat: "Women's Fashion", shopId: "s5", shop: "Style Corner", rating: 4.8, status: "approved", featured: true },
+        { id: "6", name: "Classic White Sneakers", price: 2499, mrp: 3999, stock: 10, img: "images/p6.jpg", modes: ["online"], cat: "Footwear", shopId: "s2", shop: "Super Style", rating: 4.7, status: "approved", featured: true },
+        { id: "7", name: "Women's White Shirt", price: 899, mrp: 1499, stock: 30, img: "images/p7.jpg", modes: ["online", "offline"], cat: "Women's Fashion", shopId: "s3", shop: "Trendy Looks", rating: 4.5, status: "approved", featured: true },
+        { id: "8", name: "Men's Maroon Hoodie", price: 1399, mrp: 2299, stock: 14, img: "images/p8.jpg", modes: ["online", "offline"], cat: "Men's Fashion", shopId: "s6", shop: "Fashion First", rating: 4.6, status: "approved", featured: true }
+      ],
+      coupons: [
+        { code: "STYLE10", type: "flat", value: 250, minOrder: 1000, active: true },
+        { code: "LOCAL50", type: "flat", value: 50, minOrder: 300, active: true }
+      ]
+    };
+
     function renderAdmin() {
+      const ws = $("#adminWorkspace");
+      const fbUser = window.SN_FB?.currentUser;
+      const isAdm = window.SN_FB?.isAdminUser();
+
+      if (!fbUser || !isAdm) {
+        ws.innerHTML = `
+          <div class="box" style="max-width:34rem;margin:3rem auto;text-align:center;padding:2rem">
+            <h2>🔐 Admin Access Required</h2>
+            <p class="muted" style="margin:.6rem 0 1.2rem">Sign in with your Admin Gmail (<b>akashkumar906552@gmail.com</b>) to unlock full control over Categories, Shops, Cloths, Orders &amp; Coupons.</p>
+            <a class="btn wide" href="login.html?return=admin.html">Sign In as Admin (Google / Email) →</a>
+          </div>`;
+        return;
+      }
+
       const store = getStore();
       const pendingReqs = store.shopRequests.filter((r) => r.status === "pending");
       const pendingCloths = store.products.filter((p) => p.status === "pending");
-      const totalRev = store.orders.reduce((s, o) => s + o.amount, 0) + 816764;
+      const totalRev = store.orders.reduce((s, o) => s + Number(o.amount || 0), 0);
 
-      // Update sidebar badges
       $("#admReqBadge").textContent = pendingReqs.length;
       $("#admClothBadge").textContent = pendingCloths.length;
       $("#admOrdBadge").textContent = store.orders.length;
 
-      // Switch active sidebar button
       $$(".dash-side [data-adm-tab]").forEach((b) => b.classList.toggle("on", b.dataset.admTab === adminTab));
 
-      const ws = $("#adminWorkspace");
       if (adminTab === "dashboard") {
         ws.innerHTML = `
-          <div class="box-head" style="margin-bottom:1rem">
-            <div><h1 style="font-size:1.75rem">Admin Control Center</h1><p class="muted">Complete control over Shops, Cloths, Orders, Riders, Coupons &amp; Fraud</p></div>
-            <div style="display:flex;gap:.6rem">
-              <button class="btn sm" data-adm-tab="requests">🏬 Pending Sellers (${pendingReqs.length})</button>
-              <button class="btn sm orange" data-adm-tab="cloths">👕 Pending Cloths (${pendingCloths.length})</button>
+          <div class="box-head" style="margin-bottom:1rem;flex-wrap:wrap">
+            <div><h1 style="font-size:1.75rem">Admin Control Center</h1><p class="muted">Logged in as <b>${esc(fbUser.email)}</b> • Live Firestore Control</p></div>
+            <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+              ${!store.products.length ? `<button class="btn sm" id="publishStarterBtn">⚡ Publish Starter Catalog to Firestore</button>` : ""}
+              <button class="btn sm line" data-adm-tab="categories">📂 Categories (${(store.categories || []).length})</button>
+              <button class="btn sm orange" data-adm-tab="cloths">👕 Cloths (${store.products.length})</button>
             </div>
           </div>
 
           <div class="grid g4" style="margin-bottom:1.1rem">
-            <div class="kpi-card"><div class="kpi-icon" style="background:#eee5ff">🛍</div><div><span class="muted">Total Orders</span><b>${(3245 + store.orders.length).toLocaleString("en-IN")}</b><small>↑ +12%</small></div></div>
+            <div class="kpi-card"><div class="kpi-icon" style="background:#eee5ff">🛍</div><div><span class="muted">Live Orders</span><b>${store.orders.length}</b><small>Real-time</small></div></div>
             <div class="kpi-card"><div class="kpi-icon" style="background:#dcf7e8">🏬</div><div><span class="muted">Active Shops</span><b>${store.shops.filter((s) => s.active).length} / ${store.shops.length}</b><small>${pendingReqs.length} pending requests</small></div></div>
-            <div class="kpi-card"><div class="kpi-icon" style="background:#ffead8">👕</div><div><span class="muted">Cloths Catalog</span><b>${store.products.filter((p) => p.status === "approved").length} Live</b><small>${pendingCloths.length} pending approval</small></div></div>
-            <div class="kpi-card"><div class="kpi-icon" style="background:#eee5ff">₹</div><div><span class="muted">Total Revenue</span><b>${money(totalRev)}</b><small>Commission: ${store.commissionRate}%</small></div></div>
-          </div>
-
-          <div class="grid g3" style="grid-template-columns:1.8fr 1fr 1fr;margin-bottom:1.1rem">
-            <section class="box">
-              <div class="box-head">
-                <h3>📊 Sales Overview <span class="muted" id="adminMetricLabel">(Orders)</span></h3>
-                <div class="tabs" id="adminChartTabs"><button class="on" data-metric="(Orders)">Orders</button><button data-metric="(Revenue)">Revenue</button><button data-metric="(Customers)">Customers</button></div>
-              </div>
-              <svg viewBox="0 0 600 185" style="width:100%;height:auto">
-                <line x1="0" y1="45" x2="600" y2="45" stroke="#efe8fc"/><line x1="0" y1="95" x2="600" y2="95" stroke="#efe8fc"/><line x1="0" y1="145" x2="600" y2="145" stroke="#efe8fc"/>
-                <polyline points="20,130 110,95 200,80 300,70 400,78 500,48 580,50" fill="none" stroke="#5a17d6" stroke-width="4" stroke-linecap="round"/>
-                <polyline points="20,155 110,122 200,136 300,120 400,124 500,90 580,108" fill="none" stroke="#f57c1f" stroke-width="4" stroke-linecap="round"/>
-              </svg>
-              <div style="display:flex;justify-content:space-between;font-size:.76rem" class="muted"><span>Apr 20</span><span>Apr 21</span><span>Apr 22</span><span>Apr 23</span><span>Apr 24</span><span>Apr 25</span><span>Apr 26</span></div>
-            </section>
-            <section class="box">
-              <div class="box-head"><h3>🟣 Online vs Offline</h3></div>
-              <div class="pie"></div>
-              <div style="display:flex;justify-content:space-around;font-size:.8rem;font-weight:700"><span>🟣 Online (65%)</span><span>🟠 Offline (35%)</span></div>
-            </section>
-            <section class="box">
-              <div class="box-head"><h3>⚡ Action Queue</h3><span class="pill green">● Live</span></div>
-              <div style="display:flex;flex-direction:column;gap:.75rem;font-size:.82rem">
-                <div><b>🏬 ${pendingReqs.length} Seller Request(s)</b><div class="muted">Waiting for KYC approval</div></div>
-                <div><b>👕 ${pendingCloths.length} New Cloth(s)</b><div class="muted">Waiting for catalog approval</div></div>
-                <div><b>🎫 ${store.tickets.length} Support Ticket(s)</b><div class="muted">Open customer queries</div></div>
-                <div><b>🛡 ${store.customers.filter((c) => c.risk !== "Low").length} Fraud Alert(s)</b><div class="muted">High COD return rate</div></div>
-              </div>
-            </section>
+            <div class="kpi-card"><div class="kpi-icon" style="background:#ffead8">👕</div><div><span class="muted">Cloths Catalog</span><b>${store.products.filter((p) => p.status === "approved").length} Live</b><small>${pendingCloths.length} pending</small></div></div>
+            <div class="kpi-card"><div class="kpi-icon" style="background:#eee5ff">₹</div><div><span class="muted">Order Revenue</span><b>${money(totalRev)}</b><small>Commission: ${store.commissionRate}%</small></div></div>
           </div>
 
           <div class="grid g2">
             <section class="box">
-              <div class="box-head"><h3>🛒 Recent Orders</h3><button class="btn sm line" data-adm-tab="orders">Manage All →</button></div>
+              <div class="box-head"><h3>🛒 Live Orders</h3><button class="btn sm line" data-adm-tab="orders">Manage All →</button></div>
               <div class="scroll-table"><table class="sn-table"><tr><th>Order ID</th><th>Customer</th><th>Rider</th><th>Amount</th><th>Status</th></tr>
-                ${store.orders.slice(0, 4).map((o) => `<tr><td>${o.id}</td><td>${o.customer}</td><td>${o.rider}</td><td>${money(o.amount)}</td><td><span class="st ${statusClass(o.status)}">${o.status}</span></td></tr>`).join("")}
+                ${store.orders.slice(0, 5).map((o) => `<tr><td>${esc(o.id)}</td><td>${esc(o.customer)}</td><td>${esc(o.rider)}</td><td>${money(o.amount)}</td><td><span class="st ${statusClass(o.status)}">${esc(o.status)}</span></td></tr>`).join("") || `<tr><td colspan="5" class="muted">No orders yet.</td></tr>`}
               </table></div>
             </section>
             <section class="box">
-              <div class="box-head"><h3>🏬 Top Shop Performance</h3><button class="btn sm line" data-adm-tab="shops">Control Shops →</button></div>
-              <div class="scroll-table"><table class="sn-table"><tr><th>Shop</th><th>Orders</th><th>Sales</th><th>Status</th></tr>
-                ${store.shops.slice(0, 4).map((s) => `<tr><td><img class="thumb" src="${s.img}" alt="">${s.name}</td><td>${s.orders}</td><td>${money(s.sales)}</td><td><span class="st ${s.active ? "delivered" : "cancelled"}">${s.active ? "Active" : "Suspended"}</span></td></tr>`).join("")}
+              <div class="box-head"><h3>🏬 Shops</h3><button class="btn sm line" data-adm-tab="shops">Control Shops →</button></div>
+              <div class="scroll-table"><table class="sn-table"><tr><th>Shop</th><th>Type</th><th>Status</th></tr>
+                ${store.shops.slice(0, 5).map((s) => `<tr><td><img class="thumb" src="${esc(s.img)}" alt="">${esc(s.name)}</td><td>${s.type === "off" ? "Nearby" : "Online"}</td><td><span class="st ${s.active ? "delivered" : "cancelled"}">${s.active ? "Active" : "Suspended"}</span></td></tr>`).join("") || `<tr><td colspan="3" class="muted">No shops yet — click Publish Starter Catalog above.</td></tr>`}
               </table></div>
             </section>
+          </div>`;
+      } else if (adminTab === "categories") {
+        const cats = store.categories || [];
+        ws.innerHTML = `
+          <div class="box-head"><h2>📂 Categories Control (${cats.length})</h2><button class="btn sm" id="admAddCatBtn">+ Add Category</button></div>
+          <div class="grid g4">
+            ${cats.map((c) => `
+              <div class="box" style="text-align:center">
+                <img src="${esc(c.img || "images/cat-men.jpg")}" alt="" style="width:5.5rem;height:5.5rem;border-radius:50%;object-fit:cover;margin:0 auto .6rem">
+                <b>${esc(c.name)}</b>
+                <button class="btn sm line wide" style="margin-top:.6rem;color:var(--danger)" data-del-cat="${esc(c.id)}">Remove</button>
+              </div>`).join("") || `<p class="muted">No categories yet.</p>`}
           </div>`;
       } else if (adminTab === "requests") {
         ws.innerHTML = `
@@ -1557,9 +1663,66 @@
       }
     }
 
-    document.addEventListener("click", (e) => {
+    document.addEventListener("click", async (e) => {
       const tabBtn = e.target.closest("[data-adm-tab]");
       if (tabBtn) { adminTab = tabBtn.dataset.admTab; renderAdmin(); return; }
+
+      if (e.target.id === "publishStarterBtn") {
+        const btn = $("#publishStarterBtn");
+        btn.disabled = true;
+        btn.textContent = "Publishing to Firestore...";
+        const store = getStore();
+        store.categories = STARTER_CATALOG.categories;
+        store.shops = STARTER_CATALOG.shops;
+        store.products = STARTER_CATALOG.products;
+        store.coupons = STARTER_CATALOG.coupons;
+        saveStore(store);
+        if (window.SN_FB) {
+          await Promise.all([
+            ...STARTER_CATALOG.categories.map((c) => window.SN_FB.saveDoc("categories", c.id, c)),
+            ...STARTER_CATALOG.shops.map((s) => window.SN_FB.saveDoc("shops", s.id, s)),
+            ...STARTER_CATALOG.products.map((p) => window.SN_FB.saveDoc("products", p.id, p)),
+            ...STARTER_CATALOG.coupons.map((c) => window.SN_FB.saveDoc("coupons", c.code, c))
+          ]);
+        }
+        renderAdmin();
+        toast("Starter Catalog (8 Categories, 8 Shops, 8 Cloths, 2 Coupons) live in Firestore ✓");
+        return;
+      }
+
+      if (e.target.id === "admAddCatBtn") {
+        const modal = openModal(`
+          <h3>Add New Category</h3>
+          <form id="admCatForm" style="margin-top:.8rem">
+            <label class="field">Category Name *<input id="catNameInp" required placeholder="e.g. Ethnic Wear"></label>
+            <label class="field">Image Path<input id="catImgInp" value="images/cat-women.jpg" required></label>
+            <button class="btn wide">Save Category to Firestore</button>
+          </form>`);
+        $("#admCatForm", modal).addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const store = getStore();
+          const cat = { id: "cat_" + Date.now(), name: $("#catNameInp", modal).value.trim(), img: $("#catImgInp", modal).value.trim() };
+          store.categories = store.categories || [];
+          store.categories.push(cat);
+          saveStore(store);
+          if (window.SN_FB) await window.SN_FB.saveDoc("categories", cat.id, cat);
+          closeModal();
+          renderAdmin();
+          toast(`${cat.name} added to Firestore ✓`);
+        });
+        return;
+      }
+
+      const delCat = e.target.closest("[data-del-cat]");
+      if (delCat) {
+        const store = getStore();
+        store.categories = (store.categories || []).filter((c) => String(c.id) !== String(delCat.dataset.delCat));
+        saveStore(store);
+        if (window.SN_FB) await window.SN_FB.removeDoc("categories", delCat.dataset.delCat);
+        renderAdmin();
+        toast("Category removed");
+        return;
+      }
 
       const ct = e.target.closest("#adminChartTabs button");
       if (ct) {
@@ -1592,6 +1755,10 @@
             sales: 0,
             orders: 0
           });
+          if (window.SN_FB) {
+            await window.SN_FB.saveDoc("shopRequests", r.id, { status: "approved" });
+            await window.SN_FB.saveDoc("shops", store.shops[0].id, store.shops[0]);
+          }
           saveStore(store);
           renderAdmin();
           toast(`${r.shopName} approved & live on Shops page ✓`);
@@ -1602,23 +1769,36 @@
       if (rejReq) {
         const store = getStore();
         const r = store.shopRequests.find((x) => x.id === rejReq.dataset.rejectReq);
-        if (r) { r.status = "rejected"; saveStore(store); renderAdmin(); toast(`${r.shopName} rejected`); }
+        if (r) {
+          r.status = "rejected";
+          saveStore(store);
+          if (window.SN_FB) await window.SN_FB.saveDoc("shopRequests", r.id, { status: "rejected" });
+          renderAdmin();
+          toast(`${r.shopName} rejected`);
+        }
       }
 
       const togShop = e.target.closest("[data-toggle-shop]");
       if (togShop) {
         const store = getStore();
-        const s = store.shops.find((x) => x.id === togShop.dataset.toggleShop);
-        if (s) { s.active = !s.active; saveStore(store); renderAdmin(); toast(`${s.name} ${s.active ? "Activated" : "Suspended"}`); }
+        const s = store.shops.find((x) => String(x.id) === String(togShop.dataset.toggleShop));
+        if (s) {
+          s.active = !s.active;
+          saveStore(store);
+          if (window.SN_FB) await window.SN_FB.saveDoc("shops", s.id, { active: s.active });
+          renderAdmin();
+          toast(`${s.name} ${s.active ? "Activated" : "Suspended"}`);
+        }
       }
 
       const cAct = e.target.closest("[data-cloth-act]");
       if (cAct) {
         const store = getStore();
-        const p = store.products.find((x) => x.id === Number(cAct.dataset.pid));
+        const p = store.products.find((x) => String(x.id) === String(cAct.dataset.pid));
         if (p) {
           p.status = cAct.dataset.clothAct === "approve" ? "approved" : "hidden";
           saveStore(store);
+          if (window.SN_FB) await window.SN_FB.saveDoc("products", p.id, { status: p.status });
           renderAdmin();
           toast(`${p.name} is now ${p.status.toUpperCase()} ✓`);
         }
@@ -1627,20 +1807,21 @@
       const cEdit = e.target.closest("[data-cloth-edit]");
       if (cEdit) {
         const store = getStore();
-        const p = store.products.find((x) => x.id === Number(cEdit.dataset.clothEdit));
+        const p = store.products.find((x) => String(x.id) === String(cEdit.dataset.clothEdit));
         if (!p) return;
         const modal = openModal(`
-          <h3>Edit Cloth — ${p.name}</h3>
+          <h3>Edit Cloth — ${esc(p.name)}</h3>
           <form id="editClothForm" style="margin-top:.8rem">
             <label class="field">Selling Price (₹)<input id="ecPrice" type="number" value="${p.price}" required></label>
             <label class="field">Stock Qty<input id="ecStock" type="number" value="${p.stock}" required></label>
             <button class="btn wide">Save Changes</button>
           </form>`);
-        $("#editClothForm", modal).addEventListener("submit", (ev) => {
+        $("#editClothForm", modal).addEventListener("submit", async (ev) => {
           ev.preventDefault();
           p.price = Number($("#ecPrice", modal).value);
           p.stock = Number($("#ecStock", modal).value);
           saveStore(store);
+          if (window.SN_FB) await window.SN_FB.saveDoc("products", p.id, { price: p.price, stock: p.stock });
           closeModal();
           renderAdmin();
           toast(`${p.name} updated ✓`);
@@ -1656,14 +1837,14 @@
               <label class="field">Price (₹) *<input id="acPrice" type="number" required value="1499"></label>
               <label class="field">Stock *<input id="acStock" type="number" required value="20"></label>
             </div>
-            <label class="field">Category<select id="acCat"><option>Men's Fashion</option><option>Women's Fashion</option><option>Footwear</option></select></label>
+            <label class="field">Category<select id="acCat"><option>Men's Fashion</option><option>Women's Fashion</option><option>Footwear</option><option>Kids Fashion</option><option>Accessories</option></select></label>
             <button class="btn wide">Publish Immediately ✓</button>
           </form>`);
-        $("#admAddForm", modal).addEventListener("submit", (ev) => {
+        $("#admAddForm", modal).addEventListener("submit", async (ev) => {
           ev.preventDefault();
           const store = getStore();
-          store.products.unshift({
-            id: Date.now(),
+          const prod = {
+            id: String(Date.now()),
             name: $("#acName", modal).value.trim(),
             price: Number($("#acPrice", modal).value),
             mrp: Math.round(Number($("#acPrice", modal).value) * 1.4),
@@ -1676,11 +1857,13 @@
             rating: 4.7,
             status: "approved",
             featured: true
-          });
+          };
+          store.products.unshift(prod);
           saveStore(store);
+          if (window.SN_FB) await window.SN_FB.saveDoc("products", prod.id, prod);
           closeModal();
           renderAdmin();
-          toast("New cloth published live ✓");
+          toast("New cloth published live to Firestore ✓");
         });
       }
 
@@ -1690,21 +1873,22 @@
         const o = store.orders.find((x) => x.id === mngOrd.dataset.admOrd);
         if (!o) return;
         const modal = openModal(`
-          <h3>Manage Order ${o.id}</h3>
-          <p class="muted" style="margin-bottom:.8rem">${o.customer} • ${money(o.amount)} • ${o.payment}</p>
+          <h3>Manage Order ${esc(o.id)}</h3>
+          <p class="muted" style="margin-bottom:.8rem">${esc(o.customer)} • ${money(o.amount)} • ${esc(o.payment)}</p>
           <label class="field">Assign Rider<select id="aoRider"><option>Arjun</option><option>Rahul</option><option>Vikram</option><option>Unassigned</option></select></label>
           <label class="field">Order Status<select id="aoStat"><option>Preparing</option><option>Shipped</option><option>Out for Delivery</option><option>Delivered</option><option>Cancelled</option></select></label>
           <button class="btn wide" id="aoSave">Save &amp; Notify Customer</button>`);
-        $("#aoRider", modal).value = o.rider;
-        $("#aoStat", modal).value = o.status;
-        $("#aoSave", modal).addEventListener("click", () => {
+        $("#aoRider", modal).value = o.rider || "Unassigned";
+        $("#aoStat", modal).value = o.status || "Preparing";
+        $("#aoSave", modal).addEventListener("click", async () => {
           o.rider = $("#aoRider", modal).value;
           o.status = $("#aoStat", modal).value;
           o.stClass = statusClass(o.status);
           saveStore(store);
+          if (window.SN_FB) await window.SN_FB.saveDoc("orders", o.id, { rider: o.rider, status: o.status, stClass: o.stClass });
           closeModal();
           renderAdmin();
-          toast(`${o.id} updated ✓`);
+          toast(`${o.id} updated to ${o.status} ✓`);
         });
       }
 
@@ -1717,14 +1901,16 @@
             <label class="field">Min Order (₹) *<input id="cpMin" type="number" required value="999"></label>
             <button class="btn wide">Activate Coupon</button>
           </form>`);
-        $("#cpnForm", modal).addEventListener("submit", (ev) => {
+        $("#cpnForm", modal).addEventListener("submit", async (ev) => {
           ev.preventDefault();
           const store = getStore();
-          store.coupons.push({ code: $("#cpCode", modal).value.trim().toUpperCase(), type: "flat", value: Number($("#cpVal", modal).value), minOrder: Number($("#cpMin", modal).value), active: true });
+          const cpn = { code: $("#cpCode", modal).value.trim().toUpperCase(), type: "flat", value: Number($("#cpVal", modal).value), minOrder: Number($("#cpMin", modal).value), active: true };
+          store.coupons.push(cpn);
           saveStore(store);
+          if (window.SN_FB) await window.SN_FB.saveDoc("coupons", cpn.code, cpn);
           closeModal();
           renderAdmin();
-          toast("New coupon activated ✓");
+          toast("New coupon activated in Firestore ✓");
         });
       }
 
@@ -1732,7 +1918,13 @@
       if (togCpn) {
         const store = getStore();
         const c = store.coupons[Number(togCpn.dataset.toggleCpn)];
-        if (c) { c.active = !c.active; saveStore(store); renderAdmin(); toast(`Coupon ${c.code} ${c.active ? "Enabled" : "Disabled"}`); }
+        if (c) {
+          c.active = !c.active;
+          saveStore(store);
+          if (window.SN_FB) await window.SN_FB.saveDoc("coupons", c.code, { active: c.active });
+          renderAdmin();
+          toast(`Coupon ${c.code} ${c.active ? "Enabled" : "Disabled"}`);
+        }
       }
 
       if (e.target.id === "saveCommBtn") {
@@ -1753,8 +1945,26 @@
       if (resTkt) {
         const store = getStore();
         const t = store.tickets.find((x) => x.id === resTkt.dataset.resolveTkt);
-        if (t) { t.status = "Resolved"; saveStore(store); renderAdmin(); toast(`${t.id} resolved ✓`); }
+        if (t) {
+          t.status = "Resolved";
+          saveStore(store);
+          if (window.SN_FB) await window.SN_FB.saveDoc("tickets", t.id, { status: "Resolved" });
+          renderAdmin();
+          toast(`${t.id} resolved ✓`);
+        }
       }
+    });
+
+    document.addEventListener("sn:auth", async () => {
+      if (window.SN_FB?.isAdminUser()) {
+        const wsData = await window.SN_FB.fetchAdminWorkspace();
+        if (wsData) {
+          const store = getStore();
+          Object.assign(store, wsData);
+          saveStore(store);
+        }
+      }
+      renderAdmin();
     });
 
     renderAdmin();

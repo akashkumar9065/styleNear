@@ -83,28 +83,7 @@
           <h3>✨ You May Also Like</h3>
           <a href="index.html#trending" style="color:var(--purple);font-weight:700;font-size:.86rem">View All →</a>
         </div>
-        <div class="like-grid">
-          <div class="card">
-            <div class="photo"><img src="images/pages/dress.jpg" alt="Purple Dress"></div>
-            <div class="info"><h4>Printed Purple Dress</h4><strong>₹1,299</strong><button class="btn add" data-like-add="2|Printed Purple Dress|1299|images/pages/dress.jpg">Add to Cart</button></div>
-          </div>
-          <div class="card">
-            <div class="photo"><img src="images/pages/black.jpg" alt="Black Shirt"></div>
-            <div class="info"><h4>Men's Navy Shirt</h4><strong>₹999</strong><button class="btn add" data-like-add="1|Men's Navy Shirt|999|images/pages/black.jpg">Add to Cart</button></div>
-          </div>
-          <div class="card">
-            <div class="photo"><img src="images/pages/jeans.jpg" alt="Blue Jeans"></div>
-            <div class="info"><h4>Men's Green Overshirt</h4><strong>₹1,199</strong><button class="btn add" data-like-add="4|Men's Green Overshirt|1199|images/pages/jeans.jpg">Add to Cart</button></div>
-          </div>
-          <div class="card">
-            <div class="photo"><img src="images/pages/bag.jpg" alt="Pink Handbag"></div>
-            <div class="info"><h4>Pink Summer Dress</h4><strong>₹1,499</strong><button class="btn add" data-like-add="5|Pink Summer Dress|1499|images/pages/bag.jpg">Add to Cart</button></div>
-          </div>
-          <div class="card">
-            <div class="photo"><img src="images/pages/shoe.jpg" alt="White Sneakers"></div>
-            <div class="info"><h4>White Sneakers</h4><strong>₹2,199</strong><button class="btn add" data-like-add="3|White Sneakers|2199|images/pages/shoe.jpg">Add to Cart</button></div>
-          </div>
-        </div>
+        <div class="like-grid" id="cartLikeGrid"></div>
       </section>
     </div>
 
@@ -113,7 +92,7 @@
       <div class="summary-body">
         <div class="summary-row"><span id="sumOnLabel">Online Products (2 items)</span><b id="sumOn">₹3,998</b></div>
         <div class="summary-row"><span id="sumOffLabel">Offline Products (1 item)</span><b id="sumOff">₹799</b></div>
-        <div class="summary-row"><span>Subtotal</span><b>₹4,797</b></div>
+        <div class="summary-row"><span>Subtotal</span><b id="sumSub">₹0</b></div>
         <div class="summary-row"><span>Delivery Fee</span><b id="sumFee">₹49</b></div>
 
         <div class="coupon-box">
