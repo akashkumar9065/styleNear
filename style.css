@@ -305,6 +305,7 @@ img{max-width:100%;display:block}
 /* ===== DASHBOARD LAYOUT (Account, Admin, Shop Owner) ===== */
 .dash-layout{display:grid;grid-template-columns:15.5rem minmax(0,1fr);min-height:calc(100vh - 3.9rem)}
 .dash-layout.full-h{min-height:100vh}
+.dash-layout.locked{grid-template-columns:minmax(0,1fr)}
 .dash-side{background:linear-gradient(180deg,#3d109c 0%,#1f0854 100%);color:#fff;padding:1.15rem .9rem;display:flex;flex-direction:column;gap:.3rem}
 .dash-side .side-brand{padding:.35rem .5rem .85rem;margin-bottom:.35rem;border-bottom:1px solid rgba(255,255,255,.14)}
 .dash-side .side-brand h2{font-size:1.15rem;font-weight:800}

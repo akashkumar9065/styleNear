@@ -1478,6 +1478,7 @@
       const ws = $("#adminWorkspace");
       const until = Number(localStorage.getItem("sn_admin_odp_until") || 0);
       if (until <= Date.now()) {
+        $(".dash-layout")?.classList.add("locked");
         if ($(".dash-side")) $(".dash-side").hidden = true;
         if ($(".dash-topbar")) $(".dash-topbar").hidden = true;
         if ($("#odpLivePill")) $("#odpLivePill").hidden = true;
@@ -1500,6 +1501,7 @@
           </div>`;
         return;
       }
+      $(".dash-layout")?.classList.remove("locked");
       if ($(".dash-side")) $(".dash-side").hidden = false;
       if ($(".dash-topbar")) $(".dash-topbar").hidden = false;
       if ($("#odpLivePill")) {
