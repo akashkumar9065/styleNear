@@ -148,6 +148,7 @@
     if (logoutBtn && (logoutBtn.dataset.logout || /logout/i.test(logoutBtn.textContent))) {
       e.preventDefault();
       localStorage.removeItem("sn_admin_odp_until");
+      localStorage.removeItem("sn_admin_session");
       if (window.SN_FB) { try { await window.SN_FB.logout(); } catch {} }
       toast("Logged out successfully");
       setTimeout(() => { location.href = "login.html"; }, 350);
@@ -1470,6 +1471,23 @@
       ]
     };
 
+    async function adminApi(payload) {
+      const tok = localStorage.getItem("sn_admin_session") || "";
+      if (!tok || !location.protocol.startsWith("http")) return null;
+      try {
+        const r = await fetch("/api/admin-catalog", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+          body: JSON.stringify(payload)
+        });
+        const d = await r.json();
+        if (!r.ok) { toast(d.error || "Admin sync error"); return null; }
+        return d;
+      } catch {
+        return null;
+      }
+    }
+
     function isOdpUnlocked() {
       return Number(localStorage.getItem("sn_admin_odp_until") || 0) > Date.now();
     }
@@ -1750,16 +1768,9 @@
         store.products = STARTER_CATALOG.products;
         store.coupons = STARTER_CATALOG.coupons;
         saveStore(store);
-        if (window.SN_FB) {
-          await Promise.all([
-            ...STARTER_CATALOG.categories.map((c) => window.SN_FB.saveDoc("categories", c.id, c)),
-            ...STARTER_CATALOG.shops.map((s) => window.SN_FB.saveDoc("shops", s.id, s)),
-            ...STARTER_CATALOG.products.map((p) => window.SN_FB.saveDoc("products", p.id, p)),
-            ...STARTER_CATALOG.coupons.map((c) => window.SN_FB.saveDoc("coupons", c.code, c))
-          ]);
-        }
+        const res = await adminApi({ action: "publish_starter", starter: STARTER_CATALOG });
         renderAdmin();
-        toast("Starter Catalog (8 Categories, 8 Shops, 8 Cloths, 2 Coupons) live in Firestore ✓");
+        toast(res?.ok ? "Starter Catalog (8 Categories, 8 Shops, 8 Cloths, 2 Coupons) live in Firestore ✓" : "Saved locally (create Firestore DB in Firebase Console for cloud sync)");
         return;
       }
 
@@ -1778,10 +1789,10 @@
           store.categories = store.categories || [];
           store.categories.push(cat);
           saveStore(store);
-          if (window.SN_FB) await window.SN_FB.saveDoc("categories", cat.id, cat);
+          await adminApi({ action: "save_doc", col: "categories", id: cat.id, data: cat });
           closeModal();
           renderAdmin();
-          toast(`${cat.name} added to Firestore ✓`);
+          toast(`${cat.name} added ✓`);
         });
         return;
       }
@@ -1791,7 +1802,7 @@
         const store = getStore();
         store.categories = (store.categories || []).filter((c) => String(c.id) !== String(delCat.dataset.delCat));
         saveStore(store);
-        if (window.SN_FB) await window.SN_FB.removeDoc("categories", delCat.dataset.delCat);
+        await adminApi({ action: "delete_doc", col: "categories", id: delCat.dataset.delCat });
         renderAdmin();
         toast("Category removed");
         return;
@@ -1828,10 +1839,8 @@
             sales: 0,
             orders: 0
           });
-          if (window.SN_FB) {
-            await window.SN_FB.saveDoc("shopRequests", r.id, { status: "approved" });
-            await window.SN_FB.saveDoc("shops", store.shops[0].id, store.shops[0]);
-          }
+          await adminApi({ action: "save_doc", col: "shopRequests", id: r.id, data: { status: "approved" } });
+          await adminApi({ action: "save_doc", col: "shops", id: store.shops[0].id, data: store.shops[0] });
           saveStore(store);
           renderAdmin();
           toast(`${r.shopName} approved & live on Shops page ✓`);
@@ -1845,7 +1854,7 @@
         if (r) {
           r.status = "rejected";
           saveStore(store);
-          if (window.SN_FB) await window.SN_FB.saveDoc("shopRequests", r.id, { status: "rejected" });
+          await adminApi({ action: "save_doc", col: "shopRequests", id: r.id, data: { status: "rejected" } });
           renderAdmin();
           toast(`${r.shopName} rejected`);
         }
@@ -1858,7 +1867,7 @@
         if (s) {
           s.active = !s.active;
           saveStore(store);
-          if (window.SN_FB) await window.SN_FB.saveDoc("shops", s.id, { active: s.active });
+          await adminApi({ action: "save_doc", col: "shops", id: s.id, data: { active: s.active } });
           renderAdmin();
           toast(`${s.name} ${s.active ? "Activated" : "Suspended"}`);
         }
@@ -1871,7 +1880,7 @@
         if (p) {
           p.status = cAct.dataset.clothAct === "approve" ? "approved" : "hidden";
           saveStore(store);
-          if (window.SN_FB) await window.SN_FB.saveDoc("products", p.id, { status: p.status });
+          await adminApi({ action: "save_doc", col: "products", id: p.id, data: { status: p.status } });
           renderAdmin();
           toast(`${p.name} is now ${p.status.toUpperCase()} ✓`);
         }
@@ -1894,7 +1903,7 @@
           p.price = Number($("#ecPrice", modal).value);
           p.stock = Number($("#ecStock", modal).value);
           saveStore(store);
-          if (window.SN_FB) await window.SN_FB.saveDoc("products", p.id, { price: p.price, stock: p.stock });
+          await adminApi({ action: "save_doc", col: "products", id: p.id, data: { price: p.price, stock: p.stock } });
           closeModal();
           renderAdmin();
           toast(`${p.name} updated ✓`);
@@ -1933,7 +1942,7 @@
           };
           store.products.unshift(prod);
           saveStore(store);
-          if (window.SN_FB) await window.SN_FB.saveDoc("products", prod.id, prod);
+          await adminApi({ action: "save_doc", col: "products", id: prod.id, data: prod });
           closeModal();
           renderAdmin();
           toast("New cloth published live to Firestore ✓");
@@ -1958,7 +1967,7 @@
           o.status = $("#aoStat", modal).value;
           o.stClass = statusClass(o.status);
           saveStore(store);
-          if (window.SN_FB) await window.SN_FB.saveDoc("orders", o.id, { rider: o.rider, status: o.status, stClass: o.stClass });
+          await adminApi({ action: "save_doc", col: "orders", id: o.id, data: { rider: o.rider, status: o.status, stClass: o.stClass } });
           closeModal();
           renderAdmin();
           toast(`${o.id} updated to ${o.status} ✓`);
@@ -1980,7 +1989,7 @@
           const cpn = { code: $("#cpCode", modal).value.trim().toUpperCase(), type: "flat", value: Number($("#cpVal", modal).value), minOrder: Number($("#cpMin", modal).value), active: true };
           store.coupons.push(cpn);
           saveStore(store);
-          if (window.SN_FB) await window.SN_FB.saveDoc("coupons", cpn.code, cpn);
+          await adminApi({ action: "save_doc", col: "coupons", id: cpn.code, data: cpn });
           closeModal();
           renderAdmin();
           toast("New coupon activated in Firestore ✓");
@@ -1994,7 +2003,7 @@
         if (c) {
           c.active = !c.active;
           saveStore(store);
-          if (window.SN_FB) await window.SN_FB.saveDoc("coupons", c.code, { active: c.active });
+          await adminApi({ action: "save_doc", col: "coupons", id: c.code, data: { active: c.active } });
           renderAdmin();
           toast(`Coupon ${c.code} ${c.active ? "Enabled" : "Disabled"}`);
         }
@@ -2021,7 +2030,7 @@
         if (t) {
           t.status = "Resolved";
           saveStore(store);
-          if (window.SN_FB) await window.SN_FB.saveDoc("tickets", t.id, { status: "Resolved" });
+          await adminApi({ action: "save_doc", col: "tickets", id: t.id, data: { status: "Resolved" } });
           renderAdmin();
           toast(`${t.id} resolved ✓`);
         }
@@ -2069,6 +2078,7 @@
         const d = await r.json();
         if (r.ok && d.ok) {
           localStorage.setItem("sn_admin_odp_until", String(d.expiresAt || (Date.now() + 86400000)));
+          if (d.adminSessionToken) localStorage.setItem("sn_admin_session", d.adminSessionToken);
           toast("Admin Unlocked for 24 Hours ✓");
           await initAdmin();
           return;
@@ -2082,11 +2092,11 @@
     });
 
     async function initAdmin() {
-      if (isOdpUnlocked() && window.SN_FB) {
-        const wsData = await window.SN_FB.fetchAdminWorkspace();
-        if (wsData) {
+      if (isOdpUnlocked()) {
+        const res = await adminApi({ action: "fetch_all" });
+        if (res?.data) {
           const store = getStore();
-          Object.assign(store, wsData);
+          Object.assign(store, res.data);
           saveStore(store);
         }
       }

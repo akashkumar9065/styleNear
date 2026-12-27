@@ -9,6 +9,21 @@ function signOtp(code, expiresAt) {
   return crypto.createHmac("sha256", secret).update(`${code}:${expiresAt}`).digest("hex");
 }
 
+function signSession(expiresAt) {
+  const secret = process.env.GMAIL_APP_PASSWORD || process.env.CASHFREE_SECRET_KEY || "stylenear_odp_secret";
+  return crypto.createHmac("sha256", secret).update(`admin_session:${expiresAt}`).digest("hex");
+}
+
+function verifySessionToken(token = "") {
+  if (!token || !token.includes(".")) return false;
+  const [expStr, sigHex] = token.split(".");
+  const expiresAt = Number(expStr);
+  if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) return false;
+  const expected = Buffer.from(signSession(expiresAt), "hex");
+  const actual = Buffer.from(sigHex, "hex");
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -55,7 +70,7 @@ module.exports = async (req, res) => {
         const expected = Buffer.from(signOtp(clean, expiresAt), "hex");
         const actual = Buffer.from(sigHex, "hex");
         if (expected.length === actual.length && crypto.timingSafeEqual(expected, actual)) {
-          return res.status(200).json({ ok: true, expiresAt });
+          return res.status(200).json({ ok: true, expiresAt, adminSessionToken: `${expiresAt}.${signSession(expiresAt)}` });
         }
         return res.status(401).json({ error: "Incorrect ODP code" });
       }
@@ -70,7 +85,7 @@ module.exports = async (req, res) => {
       if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
         return res.status(401).json({ error: "Incorrect ODP code" });
       }
-      return res.status(200).json({ ok: true, expiresAt: data.expiresAt });
+      return res.status(200).json({ ok: true, expiresAt: data.expiresAt, adminSessionToken: `${data.expiresAt}.${signSession(data.expiresAt)}` });
     }
 
     return res.status(400).json({ error: "Invalid action" });
