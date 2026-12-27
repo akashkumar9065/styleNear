@@ -78,7 +78,7 @@
   }
   function getWish() {
     const uid = currentUid();
-    return new Set(load(wishKey(), uid === "guest" ? [2, 5] : []));
+    return new Set(load(wishKey(), []));
   }
   function setWish(w) {
     const arr = [...w];
@@ -128,7 +128,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn login";
-      btn.innerHTML = `<svg><use href="#i-user"/></svg><span>Login</span><svg class="chev"><use href="#i-down"/></svg>`;
+      btn.innerHTML = `<svg viewBox="0 0 24 24" style="width:1.2rem;height:1.2rem"><path d="M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9ZM4 21c0-4 3.5-6 8-6s8 2 8 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Login</span><svg viewBox="0 0 24 24" class="chev" style="width:.7rem;height:.7rem"><path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       btn.onclick = () => { location.href = `login.html?return=${encodeURIComponent(cur)}`; };
       oldBtn.replaceWith(btn);
     }
