@@ -147,6 +147,7 @@
     const logoutBtn = e.target.closest('[data-logout], a[href="login.html"]');
     if (logoutBtn && (logoutBtn.dataset.logout || /logout/i.test(logoutBtn.textContent))) {
       e.preventDefault();
+      localStorage.removeItem("sn_admin_odp_until");
       if (window.SN_FB) { try { await window.SN_FB.logout(); } catch {} }
       toast("Logged out successfully");
       setTimeout(() => { location.href = "login.html"; }, 350);
@@ -1469,19 +1470,28 @@
       ]
     };
 
+    function isOdpUnlocked() {
+      return Number(localStorage.getItem("sn_admin_odp_until") || 0) > Date.now();
+    }
+
     function renderAdmin() {
       const ws = $("#adminWorkspace");
-      const fbUser = window.SN_FB?.currentUser;
-      const isAdm = window.SN_FB?.isAdminUser();
-
-      if (!fbUser || !isAdm) {
+      if (!isOdpUnlocked()) {
         if ($(".dash-side")) $(".dash-side").hidden = true;
         if ($(".dash-topbar")) $(".dash-topbar").hidden = true;
         ws.innerHTML = `
-          <div class="box" style="max-width:32rem;margin:4rem auto;text-align:center;padding:2rem">
-            <h2>🔐 Admin Access Required</h2>
-            <p class="muted" style="margin:.6rem 0 1.2rem">Please sign in with an authorized Admin account to access the StyleNear Control Center.</p>
-            <a class="btn wide" href="login.html?return=admin.html">Sign In as Admin →</a>
+          <div class="box" style="max-width:30rem;margin:4rem auto;padding:2rem">
+            <div style="text-align:center;margin-bottom:1.2rem">
+              <h2>🔐 Admin One-Day Password (ODP)</h2>
+              <p class="muted" style="margin-top:.4rem">Send a 6-digit One-Day Password (valid 24 hrs) to Admin Gmail to unlock the dashboard.</p>
+            </div>
+            <button type="button" id="sendOdpBtn" class="btn line wide" style="margin-bottom:1rem">📧 Send ODP to Admin Gmail</button>
+            <form id="odpVerifyForm">
+              <label class="field">Enter 6-Digit ODP Code *
+                <input id="odpCodeInp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="123456" style="text-align:center;font-size:1.3rem;letter-spacing:6px;font-weight:800">
+              </label>
+              <button class="btn wide" id="verifyOdpBtn" type="submit">🔓 Unlock Admin Dashboard →</button>
+            </form>
           </div>`;
         return;
       }
@@ -1502,7 +1512,7 @@
       if (adminTab === "dashboard") {
         ws.innerHTML = `
           <div class="box-head" style="margin-bottom:1rem;flex-wrap:wrap">
-            <div><h1 style="font-size:1.75rem">Admin Control Center</h1><p class="muted">Logged in as <b>${esc(fbUser.email)}</b> • Live Firestore Control</p></div>
+            <div><h1 style="font-size:1.75rem">Admin Control Center</h1><p class="muted">ODP Verified (24-hr Session) • Live Firestore Control</p></div>
             <div style="display:flex;gap:.6rem;flex-wrap:wrap">
               ${!store.products.length ? `<button class="btn sm" id="publishStarterBtn">⚡ Publish Starter Catalog to Firestore</button>` : ""}
               <button class="btn sm line" data-adm-tab="categories">📂 Categories (${(store.categories || []).length})</button>
@@ -1670,6 +1680,32 @@
     document.addEventListener("click", async (e) => {
       const tabBtn = e.target.closest("[data-adm-tab]");
       if (tabBtn) { adminTab = tabBtn.dataset.admTab; renderAdmin(); return; }
+
+      if (e.target.id === "sendOdpBtn") {
+        const b = $("#sendOdpBtn");
+        b.disabled = true;
+        b.textContent = "Sending ODP to Gmail...";
+        try {
+          const r = await fetch("/api/admin-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "send" })
+          });
+          const d = await r.json();
+          if (r.ok) {
+            toast("6-digit One-Day Password sent to Admin Gmail ✓");
+            b.textContent = "✓ ODP Sent — Check Gmail (Resend)";
+          } else {
+            toast(d.error || "Failed to send ODP");
+            b.textContent = "📧 Send ODP to Admin Gmail";
+          }
+        } catch {
+          toast("Network error sending ODP");
+          b.textContent = "📧 Send ODP to Admin Gmail";
+        }
+        b.disabled = false;
+        return;
+      }
 
       if (e.target.id === "publishStarterBtn") {
         const btn = $("#publishStarterBtn");
@@ -1959,8 +1995,36 @@
       }
     });
 
+    document.addEventListener("submit", async (e) => {
+      if (e.target.id !== "odpVerifyForm") return;
+      e.preventDefault();
+      const code = $("#odpCodeInp")?.value.trim();
+      const btn = $("#verifyOdpBtn");
+      btn.disabled = true;
+      btn.textContent = "Verifying ODP...";
+      try {
+        const r = await fetch("/api/admin-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "verify", code })
+        });
+        const d = await r.json();
+        if (r.ok && d.ok) {
+          localStorage.setItem("sn_admin_odp_until", String(d.expiresAt || (Date.now() + 86400000)));
+          toast("Admin Unlocked for 24 Hours ✓");
+          await initAdmin();
+          return;
+        }
+        toast(d.error || "Invalid ODP");
+      } catch {
+        toast("Verification failed");
+      }
+      btn.disabled = false;
+      btn.textContent = "🔓 Unlock Admin Dashboard →";
+    });
+
     async function initAdmin() {
-      if (window.SN_FB?.isAdminUser()) {
+      if (isOdpUnlocked() && window.SN_FB) {
         const wsData = await window.SN_FB.fetchAdminWorkspace();
         if (wsData) {
           const store = getStore();
