@@ -1714,6 +1714,7 @@
           });
           const d = await r.json();
           if (r.ok) {
+            if (d.odpToken) sessionStorage.setItem("sn_odp_token", d.odpToken);
             toast("6-digit One-Day Password sent to Admin Gmail ✓");
             let sec = 30;
             const tmr = setInterval(() => {
@@ -2063,7 +2064,7 @@
         const r = await fetch("/api/admin-otp", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "verify", code })
+          body: JSON.stringify({ action: "verify", code, odpToken: sessionStorage.getItem("sn_odp_token") || "" })
         });
         const d = await r.json();
         if (r.ok && d.ok) {
