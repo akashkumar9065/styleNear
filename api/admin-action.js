@@ -1,4 +1,4 @@
-const { admin, db, setCors, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
+const { admin, resolveDb, setCors, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
 const { requireAdmin } = require("./_lib/auth");
 
 module.exports = async (req, res) => {
@@ -7,6 +7,7 @@ module.exports = async (req, res) => {
 
   try {
     await requireAdmin(req);
+    const db = await resolveDb();
     const { action, targetId, payload = {} } = req.body || {};
 
     if (action === "approve_shop") {

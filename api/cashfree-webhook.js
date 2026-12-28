@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { db, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
+const { resolveDb, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
 const { deductStockInTx } = require("./_lib/stock");
 
 async function readRawBody(req) {
@@ -47,6 +47,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ received: true });
     }
 
+    const db = await resolveDb();
     const orderRef = db.collection("orders").doc(orderId);
     let orderData = null;
 
@@ -63,7 +64,7 @@ module.exports = async (req, res) => {
           throw new Error("AMOUNT_MISMATCH");
         }
 
-        await deductStockInTx(tx, data.items || []);
+        await deductStockInTx(db, tx, data.items || []);
 
         tx.update(orderRef, {
           paymentStatus: "PAID",

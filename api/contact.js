@@ -1,10 +1,11 @@
-const { db, setCors, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
+const { resolveDb, setCors, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {
+    const db = await resolveDb();
     const { name = "", email = "", phone = "", message = "" } = req.body || {};
     if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || !message.trim()) {
       return res.status(400).json({ error: "Valid name, email, and message are required" });

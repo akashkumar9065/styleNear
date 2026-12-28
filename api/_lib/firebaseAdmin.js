@@ -1,18 +1,50 @@
 const admin = require("firebase-admin");
+const { getFirestore } = require("firebase-admin/firestore");
 const nodemailer = require("nodemailer");
 
+let projectId = "";
 if (!admin.apps.length) {
-  const sa = process.env.FIREBASE_SERVICE_ACCOUNT
-    ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
-    : null;
-  if (sa) {
-    admin.initializeApp({ credential: admin.credential.cert(sa) });
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (raw) {
+    const sa = JSON.parse(raw);
+    if (sa.private_key) sa.private_key = sa.private_key.replace(/\\n/g, "\n");
+    projectId = sa.project_id || "";
+    admin.initializeApp({ credential: admin.credential.cert(sa), projectId });
   } else {
     admin.initializeApp();
   }
 }
 
-const db = admin.firestore();
+const db = getFirestore();
+let cachedDb = null;
+
+// Automatically resolves "(default)" vs named "default" Firestore database
+async function resolveDb() {
+  if (cachedDb) return cachedDb;
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+    throw new Error("FIREBASE_SERVICE_ACCOUNT is missing in Vercel Environment Variables");
+  }
+  try {
+    await db.collection("categories").limit(1).get();
+    cachedDb = db;
+    return cachedDb;
+  } catch (err) {
+    if (String(err.message || "").includes("NOT_FOUND")) {
+      const namedDb = getFirestore(admin.app(), "default");
+      try {
+        await namedDb.collection("categories").limit(1).get();
+        cachedDb = namedDb;
+        return cachedDb;
+      } catch (err2) {
+        if (String(err2.message || "").includes("NOT_FOUND")) {
+          throw new Error(`Firestore database not found in project "${projectId}". Enable Firestore Native mode (default) in Firebase Console.`);
+        }
+        throw err2;
+      }
+    }
+    throw err;
+  }
+}
 
 function setCors(req, res) {
   const allowed = process.env.ALLOWED_ORIGIN || "*";
@@ -61,4 +93,4 @@ async function sendEmail({ to, subject, html }) {
   });
 }
 
-module.exports = { admin, db, setCors, verifyUser, escapeHtml, sendEmail };
+module.exports = { admin, db, resolveDb, setCors, verifyUser, escapeHtml, sendEmail };

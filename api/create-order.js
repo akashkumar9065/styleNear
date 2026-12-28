@@ -1,4 +1,4 @@
-const { db, setCors, verifyUser } = require("./_lib/firebaseAdmin");
+const { resolveDb, setCors, verifyUser } = require("./_lib/firebaseAdmin");
 const { deductStockInTx } = require("./_lib/stock");
 
 const ALLOWED_SIZES = new Set(["S", "M", "L", "XL", "XXL", "6", "7", "8", "9", "10", "11"]);
@@ -9,6 +9,7 @@ module.exports = async (req, res) => {
 
   try {
     const user = await verifyUser(req);
+    const db = await resolveDb();
     const { items = [], couponCode = "", address = "", paymentMethod = "CASHFREE", pickupMode = "delivery" } = req.body || {};
 
     if (!Array.isArray(items) || items.length === 0 || items.length > 25) {
@@ -98,7 +99,7 @@ module.exports = async (req, res) => {
     // 3. For COD: atomically read all stock first, then update & create order
     if (payMethod === "COD") {
       await db.runTransaction(async (tx) => {
-        await deductStockInTx(tx, verifiedItems);
+        await deductStockInTx(db, tx, verifiedItems);
         tx.set(db.collection("orders").doc(orderId), orderDoc);
       });
       return res.status(200).json({ orderId, totalAmount, paymentMethod: "COD" });

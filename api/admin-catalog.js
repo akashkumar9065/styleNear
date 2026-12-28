@@ -1,4 +1,4 @@
-const { db, setCors } = require("./_lib/firebaseAdmin");
+const { resolveDb, setCors } = require("./_lib/firebaseAdmin");
 const { requireAdmin } = require("./_lib/auth");
 
 const ALLOWED_COLS = new Set(["categories", "shops", "products", "orders", "coupons", "shopRequests", "tickets"]);
@@ -9,6 +9,7 @@ module.exports = async (req, res) => {
 
   try {
     await requireAdmin(req);
+    const db = await resolveDb();
     const { action, col, id, data, starter } = req.body || {};
 
     if (action === "fetch_all") {

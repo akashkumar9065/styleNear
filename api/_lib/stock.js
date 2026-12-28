@@ -1,7 +1,5 @@
-const { db } = require("./firebaseAdmin");
-
 // Firestore transactions require ALL reads (tx.getAll) before ANY writes (tx.update / tx.set)
-async function deductStockInTx(tx, items) {
+async function deductStockInTx(db, tx, items) {
   const needed = new Map();
   for (const item of items) {
     const id = String(item.productId);
