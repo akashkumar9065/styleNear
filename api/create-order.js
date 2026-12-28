@@ -65,10 +65,19 @@ module.exports = async (req, res) => {
     const totalAmount = Math.max(1, subtotal + deliveryFee - discount);
     const orderId = "SN_" + Date.now() + "_" + Math.floor(100 + Math.random() * 900);
 
+    // Collect unique shopOwnerUids so sellers can view their own orders
+    const shopIds = [...new Set(verifiedItems.map((i) => i.shopId).filter(Boolean))];
+    const shopOwnerUids = [];
+    if (shopIds.length) {
+      const sSnaps = await db.getAll(...shopIds.map((sid) => db.collection("shops").doc(String(sid))));
+      sSnaps.forEach((ss) => { if (ss.exists && ss.data().ownerUid) shopOwnerUids.push(ss.data().ownerUid); });
+    }
+
     const orderDoc = {
       orderId,
       id: orderId,
       uid: user.uid,
+      shopOwnerUids: [...new Set(shopOwnerUids)],
       customer: user.name || user.email || "StyleNear Customer",
       email: user.email || "",
       items: verifiedItems,

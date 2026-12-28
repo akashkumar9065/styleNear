@@ -51,27 +51,56 @@ module.exports = async (req, res) => {
     let orderData = null;
 
     // 2. Transaction: read order + all products first, then update stock & mark PAID
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(orderRef);
-      if (!snap.exists) return;
+    try {
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(orderRef);
+        if (!snap.exists) return;
 
-      const data = snap.data();
-      if (data.paymentStatus === "PAID") return; // Idempotency guard
+        const data = snap.data();
+        if (data.paymentStatus === "PAID" || data.paymentStatus === "PAID_NEEDS_REFUND") return;
 
-      if (paidAmount > 0 && Math.abs(paidAmount - Number(data.amount)) > 1) {
-        throw new Error("AMOUNT_MISMATCH");
-      }
+        if (paidAmount > 0 && Math.abs(paidAmount - Number(data.amount)) > 1) {
+          throw new Error("AMOUNT_MISMATCH");
+        }
 
-      await deductStockInTx(tx, data.items || []);
+        await deductStockInTx(tx, data.items || []);
 
-      tx.update(orderRef, {
-        paymentStatus: "PAID",
-        payment: "Cashfree Paid",
-        status: "Preparing",
-        paidAt: new Date().toISOString()
+        tx.update(orderRef, {
+          paymentStatus: "PAID",
+          payment: "Cashfree Paid",
+          status: "Preparing",
+          paidAt: new Date().toISOString()
+        });
+        orderData = data;
       });
-      orderData = data;
-    });
+    } catch (txErr) {
+      if (txErr.message?.startsWith("OUT_OF_STOCK:")) {
+        const snap = await orderRef.get();
+        const data = snap.exists ? snap.data() : {};
+        await orderRef.update({
+          paymentStatus: "PAID_NEEDS_REFUND",
+          payment: "Paid (Out of Stock — Refund Required)",
+          status: "Cancelled",
+          paidAt: new Date().toISOString()
+        });
+        if (data.email) {
+          await sendEmail({
+            to: data.email,
+            subject: `StyleNear Order Refund Initiated (${escapeHtml(orderId)})`,
+            html: `<p>Your payment for <b>${escapeHtml(orderId)}</b> was received, but an item just went out of stock. Our team is issuing a full refund of <b>₹${Number(data.amount || paidAmount)}</b>.</p>`
+          }).catch(() => {});
+        }
+        if (process.env.GMAIL_USER) {
+          await sendEmail({
+            to: process.env.GMAIL_USER,
+            subject: `URGENT REFUND NEEDED: ${escapeHtml(orderId)}`,
+            html: `<p>Order <b>${escapeHtml(orderId)}</b> paid ₹${Number(data.amount || paidAmount)} but failed stock check (${escapeHtml(txErr.message)}). Process Cashfree refund.</p>`
+          }).catch(() => {});
+        }
+        return res.status(200).json({ ok: true, refundNeeded: true });
+      }
+      throw txErr;
+    }
 
     // 3. Send order confirmation email via Gmail App Password
     if (orderData?.email) {

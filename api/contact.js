@@ -6,8 +6,8 @@ module.exports = async (req, res) => {
 
   try {
     const { name = "", email = "", phone = "", message = "" } = req.body || {};
-    if (!name.trim() || !email.trim() || !message.trim()) {
-      return res.status(400).json({ error: "All fields are required" });
+    if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || !message.trim()) {
+      return res.status(400).json({ error: "Valid name, email, and message are required" });
     }
 
     const ticket = {

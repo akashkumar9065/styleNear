@@ -1194,7 +1194,8 @@
             return;
           }
           try {
-            await window.SN_FB.submitShopRequest(reqObj);
+            const docRef = await window.SN_FB.submitShopRequest(reqObj);
+            if (docRef?.id) reqObj.id = docRef.id;
             const store = getStore();
             store.shopRequests.unshift(reqObj);
             saveStore(store);
@@ -1751,31 +1752,28 @@
       if (appReq) {
         const store = getStore();
         const r = store.shopRequests.find((x) => x.id === appReq.dataset.approveReq);
-        if (r) {
-          r.status = "approved";
-          store.shops.unshift({
-            id: "s_" + Date.now(),
-            name: r.shopName,
-            owner: r.owner,
-            mono: r.shopName.slice(0, 2).toUpperCase(),
-            color: r.type === "off" ? "orange" : "purple",
-            type: r.type,
-            rating: 4.5,
-            reviews: "New",
-            dist: r.type === "off" ? 1.5 : 0,
-            delivery: r.type === "off" ? r.area : "Fast Delivery (2–5 days)",
-            img: "images/pages/s1.jpg",
-            cats: ["Men", "Women"],
-            fullCats: r.cats,
-            active: true,
-            sales: 0,
-            orders: 0
+        if (!r) return;
+        const tok = window.SN_FB ? await window.SN_FB.getIdToken() : null;
+        if (!tok) { toast("Admin sign-in required"); return; }
+        appReq.disabled = true;
+        appReq.textContent = "Approving...";
+        try {
+          const resp = await fetch("/api/admin-action", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+            body: JSON.stringify({ action: "approve_shop", targetId: r.id })
           });
-          await adminApi({ action: "save_doc", col: "shopRequests", id: r.id, data: { status: "approved" } });
-          await adminApi({ action: "save_doc", col: "shops", id: store.shops[0].id, data: store.shops[0] });
+          const data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || "Approval failed");
+          r.status = "approved";
+          if (data.shop) store.shops.unshift(data.shop);
           saveStore(store);
           renderAdmin();
-          toast(`${r.shopName} approved & live on Shops page ✓`);
+          toast(`${r.shopName} approved & seller role assigned ✓`);
+        } catch (err) {
+          appReq.disabled = false;
+          appReq.textContent = "✓ Approve & Publish Shop";
+          toast(err.message || "Could not approve shop");
         }
       }
 
