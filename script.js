@@ -1517,9 +1517,10 @@
           <div class="box-head" style="margin-bottom:1rem;flex-wrap:wrap">
             <div><h1 style="font-size:1.75rem">Admin Control Center</h1><p class="muted">Verified Google Admin • Live Firestore Control</p></div>
             <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-              ${(!store.products.length || !(store.categories || []).length) ? `<button class="btn sm" id="publishStarterBtn">⚡ Publish Starter Catalog to Firestore</button>` : ""}
-              <button class="btn sm line" data-adm-tab="categories">📂 Categories (${(store.categories || []).length})</button>
-              <button class="btn sm orange" data-adm-tab="cloths">👕 Cloths (${store.products.length})</button>
+              <button class="btn sm" id="publishStarterBtn">⚡ Publish Starter Catalog to Firestore</button>
+              <button class="btn sm line" id="admAddCatBtn">+ Add Category</button>
+              <button class="btn sm line" id="admAddShopBtn">+ Add Shop</button>
+              <button class="btn sm orange" id="admAddClothBtn">+ Add Cloth</button>
             </div>
           </div>
 
@@ -1584,7 +1585,7 @@
           </div>`;
       } else if (adminTab === "shops") {
         ws.innerHTML = `
-          <div class="box-head"><h2>🏬 All Shops Control (${store.shops.length})</h2><button class="btn sm" data-adm-tab="requests">+ View Seller Requests</button></div>
+          <div class="box-head"><h2>🏬 All Shops Control (${store.shops.length})</h2><div style="display:flex;gap:.5rem"><button class="btn sm" id="admAddShopBtn">+ Add Shop</button><button class="btn sm line" data-adm-tab="requests">Seller Requests (${pendingReqs.length})</button></div></div>
           <div class="box scroll-table">
             <table class="sn-table">
               <tr><th>Shop</th><th>Owner</th><th>Type</th><th>Orders</th><th>Sales</th><th>Status</th><th>Admin Control</th></tr>
@@ -1697,15 +1698,66 @@
         const btn = $("#publishStarterBtn");
         btn.disabled = true;
         btn.textContent = "Publishing to Firestore...";
+        const res = await adminApi({ action: "publish_starter", starter: STARTER_CATALOG });
+        if (!res?.ok) {
+          btn.disabled = false;
+          btn.textContent = "⚡ Publish Starter Catalog to Firestore";
+          return;
+        }
         const store = getStore();
         store.categories = STARTER_CATALOG.categories;
         store.shops = STARTER_CATALOG.shops;
         store.products = STARTER_CATALOG.products;
         store.coupons = STARTER_CATALOG.coupons;
         saveStore(store);
-        const res = await adminApi({ action: "publish_starter", starter: STARTER_CATALOG });
         renderAdmin();
-        toast(res?.ok ? "Starter Catalog (8 Categories, 8 Shops, 8 Cloths, 2 Coupons) live in Firestore ✓" : "Saved locally (create Firestore DB in Firebase Console for cloud sync)");
+        toast("Starter Catalog (8 Categories, 8 Shops, 8 Cloths, 2 Coupons) live in Firestore ✓");
+        return;
+      }
+
+      if (e.target.id === "admAddShopBtn") {
+        const modal = openModal(`
+          <h3>Add New Shop</h3>
+          <form id="admShopForm" style="margin-top:.8rem">
+            <label class="field">Shop Name *<input id="asName" required placeholder="e.g. Coastal Wear"></label>
+            <div class="grid g2" style="gap:.7rem">
+              <label class="field">Owner Name *<input id="asOwner" required placeholder="e.g. Karan Shetty"></label>
+              <label class="field">Shop Type<select id="asType"><option value="off">Nearby Shop</option><option value="on">Online Store</option></select></label>
+            </div>
+            <label class="field">Area / Delivery<input id="asArea" required value="1.2 km away"></label>
+            <button class="btn wide">Save Shop to Firestore</button>
+          </form>`);
+        $("#admShopForm", modal).addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const name = $("#asName", modal).value.trim();
+          const type = $("#asType", modal).value;
+          const shop = {
+            id: "s_" + Date.now(),
+            name,
+            owner: $("#asOwner", modal).value.trim(),
+            mono: name.slice(0, 2).toUpperCase(),
+            color: type === "off" ? "orange" : "purple",
+            type,
+            rating: 4.5,
+            reviews: "New",
+            dist: type === "off" ? 1.2 : 0,
+            delivery: type === "off" ? $("#asArea", modal).value.trim() : "Fast Delivery (2–5 days)",
+            img: "images/pages/s1.jpg",
+            cats: ["Men", "Women"],
+            fullCats: ["Men's Fashion", "Women's Fashion"],
+            active: true,
+            sales: 0,
+            orders: 0
+          };
+          const res = await adminApi({ action: "save_doc", col: "shops", id: shop.id, data: shop });
+          if (!res?.ok) return;
+          const store = getStore();
+          store.shops.unshift(shop);
+          saveStore(store);
+          closeModal();
+          renderAdmin();
+          toast(`${shop.name} added to Firestore ✓`);
+        });
         return;
       }
 
@@ -1719,15 +1771,16 @@
           </form>`);
         $("#admCatForm", modal).addEventListener("submit", async (ev) => {
           ev.preventDefault();
-          const store = getStore();
           const cat = { id: "cat_" + Date.now(), name: $("#catNameInp", modal).value.trim(), img: $("#catImgInp", modal).value.trim() };
+          const res = await adminApi({ action: "save_doc", col: "categories", id: cat.id, data: cat });
+          if (!res?.ok) return;
+          const store = getStore();
           store.categories = store.categories || [];
           store.categories.push(cat);
           saveStore(store);
-          await adminApi({ action: "save_doc", col: "categories", id: cat.id, data: cat });
           closeModal();
           renderAdmin();
-          toast(`${cat.name} added ✓`);
+          toast(`${cat.name} added to Firestore ✓`);
         });
         return;
       }
