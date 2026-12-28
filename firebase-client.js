@@ -41,8 +41,22 @@ export const ADMIN_EMAIL = "akashkumar906552@gmail.com";
 const app = initializeApp(firebaseConfig);
 try { getAnalytics(app); } catch {}
 const auth = getAuth(app);
-const db = getFirestore(app);
+const dbPrimary = getFirestore(app);
+const dbNamed = getFirestore(app, "default");
+let db = dbPrimary;
 const googleProvider = new GoogleAuthProvider();
+
+async function resolveClientDb() {
+  try {
+    const test = await getDocs(collection(dbPrimary, "categories"));
+    if (!test.empty) { db = dbPrimary; return db; }
+    const testNamed = await getDocs(collection(dbNamed, "categories"));
+    if (!testNamed.empty) { db = dbNamed; return db; }
+  } catch {
+    db = dbNamed;
+  }
+  return db;
+}
 
 window.SN_FB = {
   app,
@@ -112,11 +126,12 @@ window.SN_FB = {
 
   async fetchPublicCatalog() {
     try {
+      const activeDb = await resolveClientDb();
       const [catsSnap, shopsSnap, prodsSnap, cpnsSnap] = await Promise.all([
-        getDocs(collection(db, "categories")),
-        getDocs(query(collection(db, "shops"), where("active", "==", true))),
-        getDocs(query(collection(db, "products"), where("status", "==", "approved"))),
-        getDocs(collection(db, "coupons"))
+        getDocs(collection(activeDb, "categories")),
+        getDocs(query(collection(activeDb, "shops"), where("active", "==", true))),
+        getDocs(query(collection(activeDb, "products"), where("status", "==", "approved"))),
+        getDocs(collection(activeDb, "coupons"))
       ]);
       return {
         categories: catsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
