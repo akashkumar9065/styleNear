@@ -1896,6 +1896,14 @@
       }
 
       if (e.target.id === "admAddClothBtn") {
+        const store = getStore();
+        const shops = store.shops || [];
+        const shopOpts = shops.length
+          ? shops.map((s) => `<option value="${esc(s.id)}">${esc(s.name)} (${s.type === "off" ? "Nearby" : "Online"})</option>`).join("")
+          : `<option value="s0">StyleHub Fashion (Online)</option>`;
+        const catOpts = (store.categories || []).length
+          ? store.categories.map((c) => `<option>${esc(c.name)}</option>`).join("")
+          : `<option>Men's Fashion</option><option>Women's Fashion</option><option>Footwear</option><option>Kids Fashion</option><option>Accessories</option>`;
         const modal = openModal(`
           <h3>Add Cloth to Platform</h3>
           <form id="admAddForm" style="margin-top:.8rem">
@@ -1904,30 +1912,44 @@
               <label class="field">Price (₹) *<input id="acPrice" type="number" required value="1499"></label>
               <label class="field">Stock *<input id="acStock" type="number" required value="20"></label>
             </div>
-            <label class="field">Category<select id="acCat"><option>Men's Fashion</option><option>Women's Fashion</option><option>Footwear</option><option>Kids Fashion</option><option>Accessories</option></select></label>
+            <label class="field">Category<select id="acCat">${catOpts}</select></label>
+            <label class="field">Shop<select id="acShop">${shopOpts}</select></label>
+            <label class="field">Image<select id="acImg">
+              <option value="images/p1.jpg">images/p1.jpg</option>
+              <option value="images/p2.jpg">images/p2.jpg</option>
+              <option value="images/p3.jpg">images/p3.jpg</option>
+              <option value="images/p4.jpg" selected>images/p4.jpg</option>
+              <option value="images/p5.jpg">images/p5.jpg</option>
+              <option value="images/p6.jpg">images/p6.jpg</option>
+              <option value="images/p7.jpg">images/p7.jpg</option>
+              <option value="images/p8.jpg">images/p8.jpg</option>
+            </select></label>
             <button class="btn wide">Publish Immediately ✓</button>
           </form>`);
         $("#admAddForm", modal).addEventListener("submit", async (ev) => {
           ev.preventDefault();
-          const store = getStore();
+          const curStore = getStore();
+          const selShopId = $("#acShop", modal).value || "s0";
+          const selShop = (curStore.shops || []).find((s) => String(s.id) === String(selShopId));
+          const shopModes = selShop ? (selShop.type === "off" ? ["offline", "online"] : ["online"]) : ["online", "offline"];
           const prod = {
             id: String(Date.now()),
             name: $("#acName", modal).value.trim(),
             price: Number($("#acPrice", modal).value),
             mrp: Math.round(Number($("#acPrice", modal).value) * 1.4),
             stock: Number($("#acStock", modal).value),
-            img: "images/p4.jpg",
-            modes: ["online", "offline"],
+            img: $("#acImg", modal).value || "images/p4.jpg",
+            modes: shopModes,
             cat: $("#acCat", modal).value,
-            shopId: "s0",
-            shop: "StyleHub Fashion",
+            shopId: selShopId,
+            shop: selShop ? selShop.name : "StyleHub Fashion",
             rating: 4.7,
             status: "approved",
             featured: true
           };
-          store.products.unshift(prod);
-          saveStore(store);
-          await adminApi({ action: "save_doc", col: "products", id: prod.id, data: prod });
+          if (!(await adminApi({ action: "save_doc", col: "products", id: prod.id, data: prod }))?.ok) return;
+          curStore.products.unshift(prod);
+          saveStore(curStore);
           closeModal();
           renderAdmin();
           toast("New cloth published live to Firestore ✓");
@@ -1995,8 +2017,10 @@
       }
 
       if (e.target.id === "saveCommBtn") {
+        const rate = Number($("#commInp").value || 10);
+        if (!(await adminApi({ action: "save_doc", col: "settings", id: "platform", data: { commissionRate: rate } }))?.ok) return;
         const store = getStore();
-        store.commissionRate = Number($("#commInp").value || 10);
+        store.commissionRate = rate;
         saveStore(store);
         toast(`Commission updated to ${store.commissionRate}% ✓`);
       }
@@ -2005,7 +2029,14 @@
       if (blk) {
         const store = getStore();
         const c = store.customers.find((x) => x.id === blk.dataset.blockCust);
-        if (c) { c.blocked = !c.blocked; saveStore(store); renderAdmin(); toast(`${c.name} COD ${c.blocked ? "Blocked" : "Unblocked"}`); }
+        if (c) {
+          const nextBlocked = !c.blocked;
+          if (!(await adminApi({ action: "save_doc", col: "users", id: c.id, data: { codBlocked: nextBlocked } }))?.ok) return;
+          c.blocked = nextBlocked;
+          saveStore(store);
+          renderAdmin();
+          toast(`${c.name} COD ${c.blocked ? "Blocked" : "Unblocked"}`);
+        }
       }
 
       const resTkt = e.target.closest("[data-resolve-tkt]");

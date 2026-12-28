@@ -1,7 +1,7 @@
 const { resolveDb, setCors } = require("./_lib/firebaseAdmin");
 const { requireAdmin } = require("./_lib/auth");
 
-const ALLOWED_COLS = new Set(["categories", "shops", "products", "orders", "coupons", "shopRequests", "tickets"]);
+const ALLOWED_COLS = new Set(["categories", "shops", "products", "orders", "coupons", "shopRequests", "tickets", "settings", "users"]);
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

@@ -43,19 +43,24 @@ try { getAnalytics(app); } catch {}
 const auth = getAuth(app);
 const dbPrimary = getFirestore(app);
 const dbNamed = getFirestore(app, "default");
-let db = dbPrimary;
+let db = dbNamed;
 const googleProvider = new GoogleAuthProvider();
 
+let resolvedDbPromise = null;
 async function resolveClientDb() {
-  try {
-    const test = await getDocs(collection(dbPrimary, "categories"));
-    if (!test.empty) { db = dbPrimary; return db; }
-    const testNamed = await getDocs(collection(dbNamed, "categories"));
-    if (!testNamed.empty) { db = dbNamed; return db; }
-  } catch {
+  if (resolvedDbPromise) return resolvedDbPromise;
+  resolvedDbPromise = (async () => {
+    try {
+      const testNamed = await getDocs(collection(dbNamed, "categories"));
+      if (!testNamed.empty) { db = dbNamed; window.SN_FB.db = db; return db; }
+      const testPrimary = await getDocs(collection(dbPrimary, "categories"));
+      if (!testPrimary.empty) { db = dbPrimary; window.SN_FB.db = db; return db; }
+    } catch {}
     db = dbNamed;
-  }
-  return db;
+    window.SN_FB.db = db;
+    return db;
+  })();
+  return resolvedDbPromise;
 }
 
 window.SN_FB = {
@@ -80,7 +85,8 @@ window.SN_FB = {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     if (name) await updateProfile(cred.user, { displayName: name });
     try {
-      await setDoc(doc(db, "users", cred.user.uid), {
+      const activeDb = await resolveClientDb();
+      await setDoc(doc(activeDb, "users", cred.user.uid), {
         name: name || email.split("@")[0],
         email,
         phone,
@@ -94,7 +100,8 @@ window.SN_FB = {
     try {
       const cred = await signInWithPopup(auth, googleProvider);
       try {
-        await setDoc(doc(db, "users", cred.user.uid), {
+        const activeDb = await resolveClientDb();
+        await setDoc(doc(activeDb, "users", cred.user.uid), {
           name: cred.user.displayName || "StyleNear User",
           email: cred.user.email || "",
           photoURL: cred.user.photoURL || "",
@@ -146,14 +153,15 @@ window.SN_FB = {
 
   async fetchAdminWorkspace() {
     try {
+      const activeDb = await resolveClientDb();
       const [cats, shops, prods, reqs, ords, cpns, tkts] = await Promise.all([
-        getDocs(collection(db, "categories")),
-        getDocs(collection(db, "shops")),
-        getDocs(collection(db, "products")),
-        getDocs(collection(db, "shopRequests")),
-        getDocs(collection(db, "orders")),
-        getDocs(collection(db, "coupons")),
-        getDocs(collection(db, "tickets"))
+        getDocs(collection(activeDb, "categories")),
+        getDocs(collection(activeDb, "shops")),
+        getDocs(collection(activeDb, "products")),
+        getDocs(collection(activeDb, "shopRequests")),
+        getDocs(collection(activeDb, "orders")),
+        getDocs(collection(activeDb, "coupons")),
+        getDocs(collection(activeDb, "tickets"))
       ]);
       return {
         categories: cats.docs.map((d) => ({ id: d.id, ...d.data() })),
@@ -170,17 +178,20 @@ window.SN_FB = {
   },
 
   async saveDoc(col, id, data) {
-    return setDoc(doc(db, col, String(id)), data, { merge: true });
+    const activeDb = await resolveClientDb();
+    return setDoc(doc(activeDb, col, String(id)), data, { merge: true });
   },
 
   async removeDoc(col, id) {
-    return deleteDoc(doc(db, col, String(id)));
+    const activeDb = await resolveClientDb();
+    return deleteDoc(doc(activeDb, col, String(id)));
   },
 
   async fetchUserOrders(uid) {
     if (!uid) return [];
     try {
-      const snap = await getDocs(query(collection(db, "orders"), where("uid", "==", uid)));
+      const activeDb = await resolveClientDb();
+      const snap = await getDocs(query(collection(activeDb, "orders"), where("uid", "==", uid)));
       return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
     } catch {
       return [];
@@ -189,7 +200,8 @@ window.SN_FB = {
 
   async submitShopRequest(req) {
     const uid = auth.currentUser?.uid || "guest";
-    return addDoc(collection(db, "shopRequests"), {
+    const activeDb = await resolveClientDb();
+    return addDoc(collection(activeDb, "shopRequests"), {
       ...req,
       ownerUid: uid,
       status: "pending",
@@ -198,7 +210,8 @@ window.SN_FB = {
   },
 
   async submitContactTicket(ticket) {
-    return addDoc(collection(db, "tickets"), {
+    const activeDb = await resolveClientDb();
+    return addDoc(collection(activeDb, "tickets"), {
       ...ticket,
       status: "Open",
       createdAt: new Date().toISOString()
@@ -207,7 +220,8 @@ window.SN_FB = {
 
   async submitPendingCloth(prod) {
     const uid = auth.currentUser?.uid || "guest";
-    return addDoc(collection(db, "products"), {
+    const activeDb = await resolveClientDb();
+    return addDoc(collection(activeDb, "products"), {
       ...prod,
       ownerUid: uid,
       status: "pending",
@@ -218,7 +232,8 @@ window.SN_FB = {
   async loadUserCart(uid) {
     if (!uid) return null;
     try {
-      const snap = await getDoc(doc(db, "carts", uid));
+      const activeDb = await resolveClientDb();
+      const snap = await getDoc(doc(activeDb, "carts", uid));
       return snap.exists() ? (snap.data().items || []) : [];
     } catch {
       return null;
@@ -228,14 +243,16 @@ window.SN_FB = {
   async saveUserCart(uid, items) {
     if (!uid) return;
     try {
-      await setDoc(doc(db, "carts", uid), { items, updatedAt: new Date().toISOString() });
+      const activeDb = await resolveClientDb();
+      await setDoc(doc(activeDb, "carts", uid), { items, updatedAt: new Date().toISOString() });
     } catch {}
   },
 
   async loadUserWishlist(uid) {
     if (!uid) return null;
     try {
-      const snap = await getDoc(doc(db, "wishlists", uid));
+      const activeDb = await resolveClientDb();
+      const snap = await getDoc(doc(activeDb, "wishlists", uid));
       return snap.exists() ? (snap.data().ids || []) : [];
     } catch {
       return null;
@@ -245,7 +262,8 @@ window.SN_FB = {
   async saveUserWishlist(uid, ids) {
     if (!uid) return;
     try {
-      await setDoc(doc(db, "wishlists", uid), { ids, updatedAt: new Date().toISOString() });
+      const activeDb = await resolveClientDb();
+      await setDoc(doc(activeDb, "wishlists", uid), { ids, updatedAt: new Date().toISOString() });
     } catch {}
   }
 };
