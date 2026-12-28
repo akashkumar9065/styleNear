@@ -1,4 +1,5 @@
 const { db, setCors, verifyUser } = require("./_lib/firebaseAdmin");
+const { deductStockInTx } = require("./_lib/stock");
 
 const ALLOWED_SIZES = new Set(["S", "M", "L", "XL", "XXL", "6", "7", "8", "9", "10", "11"]);
 
@@ -9,36 +10,52 @@ module.exports = async (req, res) => {
   try {
     const user = await verifyUser(req);
     const { items = [], couponCode = "", address = "", paymentMethod = "CASHFREE", pickupMode = "delivery" } = req.body || {};
+
     if (!Array.isArray(items) || items.length === 0 || items.length > 25) {
       return res.status(400).json({ error: "Invalid cart items" });
     }
+
     const payMethod = paymentMethod === "COD" ? "COD" : "CASHFREE";
     const isPickup = pickupMode === "pickup";
 
-    // 1. Server-side price, size, and stock lookup from Firestore (never trust client price)
+    // 1. Server-side price, size, and stock lookup (never trust client price)
+    const prodRefs = items.map((i) => db.collection("products").doc(String(i.productId)));
+    const prodSnaps = await db.getAll(...prodRefs);
+
     let subtotal = 0;
     const verifiedItems = [];
-    for (const item of items) {
-      const snap = await db.collection("products").doc(String(item.productId)).get();
+    for (let idx = 0; idx < items.length; idx++) {
+      const item = items[idx];
+      const snap = prodSnaps[idx];
       if (!snap.exists) return res.status(404).json({ error: `Product ${item.productId} not found` });
+
       const prod = snap.data();
       const qty = Math.floor(Number(item.qty || 1));
       if (!Number.isFinite(qty) || qty < 1 || qty > 10) {
         return res.status(400).json({ error: "Invalid item quantity (1-10)" });
       }
-      if (prod.status !== "approved" || prod.stock < qty) {
+      if (prod.status !== "approved" || Number(prod.stock || 0) < qty) {
         return res.status(400).json({ error: `${prod.name} is out of stock` });
       }
+
       const size = ALLOWED_SIZES.has(String(item.size)) ? String(item.size) : "M";
-      subtotal += prod.price * qty;
-      verifiedItems.push({ productId: snap.id, name: prod.name, price: prod.price, qty, size, shopId: prod.shopId });
+      subtotal += Number(prod.price) * qty;
+      verifiedItems.push({
+        productId: snap.id,
+        name: prod.name,
+        price: Number(prod.price),
+        qty,
+        size,
+        shopId: prod.shopId || "",
+        img: prod.img || "images/p1.jpg"
+      });
     }
 
     // 2. Server-side coupon validation
     let discount = 0;
     if (couponCode) {
       const cSnap = await db.collection("coupons").doc(String(couponCode).trim().toUpperCase()).get();
-      if (cSnap.exists && cSnap.data().active && subtotal >= (cSnap.data().minOrder || 0)) {
+      if (cSnap.exists && cSnap.data().active && subtotal >= Number(cSnap.data().minOrder || 0)) {
         const c = cSnap.data();
         discount = c.type === "pct" ? Math.round((subtotal * c.value) / 100) : Number(c.value || 0);
       }
@@ -50,7 +67,9 @@ module.exports = async (req, res) => {
 
     const orderDoc = {
       orderId,
+      id: orderId,
       uid: user.uid,
+      customer: user.name || user.email || "StyleNear Customer",
       email: user.email || "",
       items: verifiedItems,
       subtotal,
@@ -58,24 +77,19 @@ module.exports = async (req, res) => {
       discount,
       amount: totalAmount,
       pickupMode: isPickup ? "pickup" : "delivery",
+      rider: isPickup ? "Store Pickup (20 min)" : "Assigning Rider",
       address: String(address).slice(0, 300),
       paymentMethod: payMethod,
+      payment: payMethod === "COD" ? "COD" : "Cashfree Pending",
       paymentStatus: payMethod === "COD" ? "COD_PENDING" : "PENDING",
       status: payMethod === "COD" ? "Preparing" : "Placed",
       createdAt: new Date().toISOString()
     };
 
-    // 3. For COD, atomically verify & deduct stock inside a Firestore transaction
+    // 3. For COD: atomically read all stock first, then update & create order
     if (payMethod === "COD") {
       await db.runTransaction(async (tx) => {
-        for (const item of verifiedItems) {
-          const pRef = db.collection("products").doc(String(item.productId));
-          const pSnap = await tx.get(pRef);
-          if (!pSnap.exists || (pSnap.data().stock || 0) < item.qty) {
-            throw new Error(`OUT_OF_STOCK:${item.name}`);
-          }
-          tx.update(pRef, { stock: pSnap.data().stock - item.qty });
-        }
+        await deductStockInTx(tx, verifiedItems);
         tx.set(db.collection("orders").doc(orderId), orderDoc);
       });
       return res.status(200).json({ orderId, totalAmount, paymentMethod: "COD" });
@@ -84,6 +98,10 @@ module.exports = async (req, res) => {
     await db.collection("orders").doc(orderId).set(orderDoc);
 
     // 4. Create Cashfree PG v3 Order
+    const origin = (process.env.ALLOWED_ORIGIN && process.env.ALLOWED_ORIGIN !== "*")
+      ? process.env.ALLOWED_ORIGIN
+      : `https://${req.headers.host || "stylenear-gamma.vercel.app"}`;
+
     const baseUrl = process.env.CASHFREE_ENV === "production"
       ? "https://api.cashfree.com/pg/orders"
       : "https://sandbox.cashfree.com/pg/orders";
@@ -106,7 +124,7 @@ module.exports = async (req, res) => {
           customer_phone: user.phone_number || "9876543210"
         },
         order_meta: {
-          return_url: `${process.env.ALLOWED_ORIGIN}/track.html?order_id=${orderId}`
+          return_url: `${origin}/track.html?order_id=${orderId}`
         }
       })
     });
@@ -122,7 +140,7 @@ module.exports = async (req, res) => {
     });
   } catch (err) {
     if (err.message?.startsWith("OUT_OF_STOCK:")) {
-      return res.status(400).json({ error: `${err.message.split(":")[1]} just went out of stock` });
+      return res.status(400).json({ error: `${err.message.split(":")[1]} is out of stock` });
     }
     const code = err.message === "UNAUTHORIZED" ? 401 : 500;
     return res.status(code).json({ error: err.message });

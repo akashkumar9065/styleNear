@@ -1,30 +1,14 @@
-const crypto = require("crypto");
 const { db, setCors } = require("./_lib/firebaseAdmin");
+const { requireAdmin } = require("./_lib/auth");
 
 const ALLOWED_COLS = new Set(["categories", "shops", "products", "orders", "coupons", "shopRequests", "tickets"]);
-
-function verifyAdminSession(req) {
-  const auth = req.headers.authorization || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  if (!token || !token.includes(".")) return false;
-  const [expStr, sigHex] = token.split(".");
-  const expiresAt = Number(expStr);
-  if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) return false;
-  const secret = process.env.GMAIL_APP_PASSWORD || process.env.CASHFREE_SECRET_KEY || "stylenear_odp_secret";
-  const expected = Buffer.from(crypto.createHmac("sha256", secret).update(`admin_session:${expiresAt}`).digest("hex"), "hex");
-  const actual = Buffer.from(sigHex, "hex");
-  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
-}
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {
-    if (!verifyAdminSession(req)) {
-      return res.status(401).json({ error: "Admin ODP session expired or invalid" });
-    }
-
+    await requireAdmin(req);
     const { action, col, id, data, starter } = req.body || {};
 
     if (action === "fetch_all") {
@@ -61,9 +45,7 @@ module.exports = async (req, res) => {
 
     return res.status(400).json({ error: "Unknown action" });
   } catch (err) {
-    if (String(err.message || "").includes("NOT_FOUND")) {
-      return res.status(500).json({ error: "Firestore (default) database not created yet in Firebase Console" });
-    }
-    return res.status(500).json({ error: err.message });
+    const code = err.message === "UNAUTHORIZED" ? 401 : err.message === "FORBIDDEN" ? 403 : 500;
+    return res.status(code).json({ error: err.message });
   }
 };

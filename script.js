@@ -745,75 +745,48 @@
           const pickupMode = $("#chkPickup", modal).value;
           const addr = $("#chkAddr", modal).value;
 
-          // Try live Vercel + Cashfree backend when logged in with Firebase
           const token = window.SN_FB ? await window.SN_FB.getIdToken() : null;
-          if (token && location.protocol.startsWith("http")) {
-            try {
-              const resp = await fetch("/api/create-order", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify({
-                  items: cart.map((c) => ({ productId: c.id || 1, qty: c.q, size: c.size || "M" })),
-                  couponCode: appliedCoupon?.code || "",
-                  address: addr,
-                  paymentMethod: payMode,
-                  pickupMode
-                })
-              });
-              const data = await resp.json();
-              if (resp.ok && data.paymentSessionId && window.Cashfree) {
-                closeModal();
-                const cf = window.Cashfree({ mode: data.cashfreeMode || "sandbox" });
-                cf.checkout({ paymentSessionId: data.paymentSessionId, redirectTarget: "_self" });
-                return;
-              }
-              if (resp.ok && payMode === "COD") {
-                setCart(getCart().filter((i) => i.checked === false));
-                closeModal();
-                toast(`COD Order ${data.orderId} confirmed! ✓`);
-                setTimeout(() => { location.href = `track.html?order_id=${data.orderId}`; }, 900);
-                return;
-              }
-            } catch {}
+          if (!token) {
+            closeModal();
+            toast("Please sign in to place your order");
+            setTimeout(() => { location.href = "login.html?return=cart.html"; }, 500);
+            return;
           }
 
-          // Firestore + Local Order Creation (works seamlessly even before Cashfree keys are added)
-          const store = getStore();
-          const newId = "SN_" + Date.now();
-          const fee = pickupMode === "pickup" ? 0 : 49;
-          const sub = cart.reduce((s, c) => s + c.p * c.q, 0);
-          const amt = Math.max(1, sub + fee - (appliedCoupon ? (appliedCoupon.type === "pct" ? Math.round((sub * appliedCoupon.value) / 100) : appliedCoupon.value) : 0));
-          const curUser = window.SN_FB?.currentUser;
-          const orderObj = {
-            id: newId,
-            uid: curUser?.uid || "guest",
-            customer: curUser?.displayName || curUser?.email || "Guest Shopper",
-            email: curUser?.email || "",
-            shop: "StyleNear Fulfilled",
-            date: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
-            status: "Preparing",
-            stClass: "preparing",
-            rider: pickupMode === "pickup" ? "Store Pickup (20 min)" : "Assigning Rider",
-            pickupMode,
-            address: addr,
-            amount: amt,
-            payment: payMode === "COD" ? "COD" : "Paid",
-            returnReq: null,
-            items: cart.map((c) => ({ id: c.id, name: c.n, meta: c.meta, price: c.p, qty: c.q, img: c.img }))
-          };
-          if (window.SN_FB) {
-            try { await window.SN_FB.createOrderInFirestore(orderObj); } catch {}
+          try {
+            const resp = await fetch("/api/create-order", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+              body: JSON.stringify({
+                items: cart.map((c) => ({ productId: c.id, qty: c.q, size: c.size || "M" })),
+                couponCode: appliedCoupon?.code || "",
+                address: addr,
+                paymentMethod: payMode,
+                pickupMode
+              })
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.error || "Order could not be created");
+
+            if (payMode === "COD") {
+              setCart(getCart().filter((i) => i.checked === false));
+              closeModal();
+              toast(`COD Order ${data.orderId} confirmed! ✓`);
+              setTimeout(() => { location.href = `track.html?order_id=${encodeURIComponent(data.orderId)}`; }, 700);
+              return;
+            }
+
+            if (!data.paymentSessionId || !window.Cashfree) {
+              throw new Error("Payment session could not be started");
+            }
+            closeModal();
+            const cf = window.Cashfree({ mode: data.cashfreeMode || "production" });
+            cf.checkout({ paymentSessionId: data.paymentSessionId, redirectTarget: "_self" });
+          } catch (err) {
+            toast(err.message || "Payment failed — please try again");
+            btn.disabled = false;
+            btn.textContent = "Try Again →";
           }
-          store.orders.unshift(orderObj);
-          cart.forEach((c) => {
-            const p = store.products.find((x) => String(x.id) === String(c.id) || x.name === c.n);
-            if (p) p.stock = Math.max(0, p.stock - c.q);
-          });
-          saveStore(store);
-          setCart(getCart().filter((i) => i.checked === false));
-          closeModal();
-          toast(`Order ${newId} placed! ✓`);
-          setTimeout(() => { location.href = `track.html?order_id=${encodeURIComponent(newId)}`; }, 700);
         });
       }
     });
@@ -1216,12 +1189,20 @@
             status: "pending",
             date: "Just Now"
           };
-          const store = getStore();
-          store.shopRequests.unshift(reqObj);
-          saveStore(store);
-          if (window.SN_FB) { try { await window.SN_FB.submitShopRequest(reqObj); } catch {} }
-          closeModal();
-          toast("Shop request submitted to Firestore & Admin ✓");
+          if (!window.SN_FB?.currentUser) {
+            toast("Please sign in first to submit a shop request");
+            return;
+          }
+          try {
+            await window.SN_FB.submitShopRequest(reqObj);
+            const store = getStore();
+            store.shopRequests.unshift(reqObj);
+            saveStore(store);
+            closeModal();
+            toast("Shop request submitted to Firestore & Admin ✓");
+          } catch (err) {
+            toast(err.message || "Could not submit shop request");
+          }
         });
       }
       if (e.target.dataset.toast) toast(e.target.dataset.toast);
@@ -1472,7 +1453,7 @@
     };
 
     async function adminApi(payload) {
-      const tok = localStorage.getItem("sn_admin_session") || "";
+      const tok = window.SN_FB ? await window.SN_FB.getIdToken() : null;
       if (!tok || !location.protocol.startsWith("http")) return null;
       try {
         const r = await fetch("/api/admin-catalog", {
@@ -1488,14 +1469,10 @@
       }
     }
 
-    function isOdpUnlocked() {
-      return Number(localStorage.getItem("sn_admin_odp_until") || 0) > Date.now();
-    }
-
     function renderAdmin() {
       const ws = $("#adminWorkspace");
-      const until = Number(localStorage.getItem("sn_admin_odp_until") || 0);
-      if (until <= Date.now()) {
+      const isAdm = window.SN_FB?.isAdminUser();
+      if (!isAdm) {
         $(".dash-layout")?.classList.add("locked");
         if ($(".dash-side")) $(".dash-side").hidden = true;
         if ($(".dash-topbar")) $(".dash-topbar").hidden = true;
@@ -1504,16 +1481,10 @@
           <div class="odp-portal">
             <div class="odp-card">
               <svg style="width:3rem;height:2.2rem;color:var(--purple);margin:0 auto .5rem"><use href="#i-hanger"/></svg>
-              <div><span class="pill soft">🛡 24-Hour One-Day Password (ODP)</span></div>
-              <h2 style="font-size:1.5rem;margin:.65rem 0 .25rem">Verify Admin Access</h2>
-              <p class="muted" style="margin-bottom:1.1rem">Step 1: Send a 6-digit ODP to Admin Gmail. Step 2: Enter it below.</p>
-              <button type="button" id="sendOdpBtn" class="btn line wide">📧 Send ODP to Admin Gmail</button>
-              <form id="odpVerifyForm">
-                <div class="otp-boxes" id="otpBoxes">
-                  ${[0, 1, 2, 3, 4, 5].map((i) => `<input type="text" inputmode="numeric" maxlength="1" aria-label="Digit ${i + 1}" required>`).join("")}
-                </div>
-                <button class="btn wide" id="verifyOdpBtn" type="submit">🔓 Verify &amp; Unlock Dashboard →</button>
-              </form>
+              <div><span class="pill soft">🛡 Verified Admin Access</span></div>
+              <h2 style="font-size:1.5rem;margin:.65rem 0 .25rem">Admin Sign-In Required</h2>
+              <p class="muted" style="margin-bottom:1.25rem">Sign in with your verified Admin Google account to access StyleNear Control Center.</p>
+              <a class="btn wide" href="login.html?return=admin.html">Sign In with Admin Google →</a>
               <a href="index.html" class="muted" style="display:inline-block;margin-top:1rem;font-size:.82rem;font-weight:700">← Back to Storefront</a>
             </div>
           </div>`;
@@ -1523,9 +1494,8 @@
       if ($(".dash-side")) $(".dash-side").hidden = false;
       if ($(".dash-topbar")) $(".dash-topbar").hidden = false;
       if ($("#odpLivePill")) {
-        const hrs = Math.max(1, Math.ceil((until - Date.now()) / 3600000));
         $("#odpLivePill").hidden = false;
-        $("#odpLivePill").textContent = `● ODP Active • ${hrs}h left`;
+        $("#odpLivePill").textContent = "● Admin Verified";
       }
 
       const store = getStore();
@@ -1542,7 +1512,7 @@
       if (adminTab === "dashboard") {
         ws.innerHTML = `
           <div class="box-head" style="margin-bottom:1rem;flex-wrap:wrap">
-            <div><h1 style="font-size:1.75rem">Admin Control Center</h1><p class="muted">ODP Verified (24-hr Session) • Live Firestore Control</p></div>
+            <div><h1 style="font-size:1.75rem">Admin Control Center</h1><p class="muted">Verified Google Admin • Live Firestore Control</p></div>
             <div style="display:flex;gap:.6rem;flex-wrap:wrap">
               ${!store.products.length ? `<button class="btn sm" id="publishStarterBtn">⚡ Publish Starter Catalog to Firestore</button>` : ""}
               <button class="btn sm line" data-adm-tab="categories">📂 Categories (${(store.categories || []).length})</button>
@@ -1719,44 +1689,6 @@
     document.addEventListener("click", async (e) => {
       const tabBtn = e.target.closest("[data-adm-tab]");
       if (tabBtn) { adminTab = tabBtn.dataset.admTab; renderAdmin(); return; }
-
-      if (e.target.id === "sendOdpBtn") {
-        const b = $("#sendOdpBtn");
-        b.disabled = true;
-        b.textContent = "Sending ODP to Gmail...";
-        try {
-          const r = await fetch("/api/admin-otp", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "send" })
-          });
-          const d = await r.json();
-          if (r.ok) {
-            if (d.odpToken) sessionStorage.setItem("sn_odp_token", d.odpToken);
-            toast("6-digit One-Day Password sent to Admin Gmail ✓");
-            let sec = 30;
-            const tmr = setInterval(() => {
-              sec--;
-              if (sec <= 0 || !$("#sendOdpBtn")) {
-                clearInterval(tmr);
-                if ($("#sendOdpBtn")) { $("#sendOdpBtn").disabled = false; $("#sendOdpBtn").textContent = "📧 Resend ODP to Admin Gmail"; }
-              } else {
-                $("#sendOdpBtn").textContent = `✓ ODP Sent — Resend in ${sec}s`;
-              }
-            }, 1000);
-            $("#otpBoxes input")?.focus();
-            return;
-          } else {
-            toast(d.error || "Failed to send ODP");
-            b.textContent = "📧 Send ODP to Admin Gmail";
-          }
-        } catch {
-          toast("Network error sending ODP");
-          b.textContent = "📧 Send ODP to Admin Gmail";
-        }
-        b.disabled = false;
-        return;
-      }
 
       if (e.target.id === "publishStarterBtn") {
         const btn = $("#publishStarterBtn");
@@ -2037,62 +1969,8 @@
       }
     });
 
-    // 6-box OTP auto-advance, backspace, and paste UX
-    document.addEventListener("input", (e) => {
-      if (!e.target.closest("#otpBoxes")) return;
-      const boxes = $$("#otpBoxes input");
-      const idx = boxes.indexOf(e.target);
-      e.target.value = e.target.value.replace(/\D/g, "").slice(-1);
-      if (e.target.value && idx < boxes.length - 1) boxes[idx + 1].focus();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (!e.target.closest("#otpBoxes")) return;
-      const boxes = $$("#otpBoxes input");
-      const idx = boxes.indexOf(e.target);
-      if (e.key === "Backspace" && !e.target.value && idx > 0) boxes[idx - 1].focus();
-    });
-    document.addEventListener("paste", (e) => {
-      if (!e.target.closest("#otpBoxes")) return;
-      const digits = (e.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 6);
-      if (!digits) return;
-      e.preventDefault();
-      const boxes = $$("#otpBoxes input");
-      boxes.forEach((b, i) => { b.value = digits[i] || ""; });
-      boxes[Math.min(digits.length, 5)].focus();
-    });
-
-    document.addEventListener("submit", async (e) => {
-      if (e.target.id !== "odpVerifyForm") return;
-      e.preventDefault();
-      const code = $$("#otpBoxes input").map((i) => i.value.trim()).join("");
-      if (!/^\d{6}$/.test(code)) { toast("Please enter all 6 digits"); return; }
-      const btn = $("#verifyOdpBtn");
-      btn.disabled = true;
-      btn.textContent = "Verifying ODP...";
-      try {
-        const r = await fetch("/api/admin-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "verify", code, odpToken: sessionStorage.getItem("sn_odp_token") || "" })
-        });
-        const d = await r.json();
-        if (r.ok && d.ok) {
-          localStorage.setItem("sn_admin_odp_until", String(d.expiresAt || (Date.now() + 86400000)));
-          if (d.adminSessionToken) localStorage.setItem("sn_admin_session", d.adminSessionToken);
-          toast("Admin Unlocked for 24 Hours ✓");
-          await initAdmin();
-          return;
-        }
-        toast(d.error || "Invalid ODP");
-      } catch {
-        toast("Verification failed");
-      }
-      btn.disabled = false;
-      btn.textContent = "🔓 Unlock Admin Dashboard →";
-    });
-
     async function initAdmin() {
-      if (isOdpUnlocked()) {
+      if (window.SN_FB?.isAdminUser()) {
         const res = await adminApi({ action: "fetch_all" });
         if (res?.data) {
           const store = getStore();

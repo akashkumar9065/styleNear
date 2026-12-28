@@ -1,16 +1,12 @@
-const { admin, db, setCors, verifyUser, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
+const { admin, db, setCors, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
+const { requireAdmin } = require("./_lib/auth");
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {
-    const decoded = await verifyUser(req);
-    const isSuperAdmin = decoded.role === "admin" || decoded.email === "akashkumar906552@gmail.com";
-    if (!isSuperAdmin) {
-      return res.status(403).json({ error: "Admin privileges required" });
-    }
-
+    await requireAdmin(req);
     const { action, targetId, payload = {} } = req.body || {};
 
     if (action === "approve_shop") {
@@ -30,7 +26,7 @@ module.exports = async (req, res) => {
         createdAt: new Date().toISOString()
       });
       await reqRef.update({ status: "approved" });
-      if (r.ownerUid) {
+      if (r.ownerUid && r.ownerUid !== "guest") {
         await admin.auth().setCustomUserClaims(r.ownerUid, { role: "shop_owner" });
       }
       if (r.email) {
@@ -38,7 +34,7 @@ module.exports = async (req, res) => {
           to: r.email,
           subject: "Your StyleNear Shop is Approved!",
           html: `<h2>Congratulations ${escapeHtml(r.owner)}!</h2><p>Your shop <b>${escapeHtml(r.shopName)}</b> is now live on StyleNear.</p>`
-        });
+        }).catch(() => {});
       }
       return res.status(200).json({ ok: true });
     }
@@ -63,7 +59,7 @@ module.exports = async (req, res) => {
 
     return res.status(400).json({ error: "Unknown admin action" });
   } catch (err) {
-    const code = err.message === "UNAUTHORIZED" ? 401 : 500;
+    const code = err.message === "UNAUTHORIZED" ? 401 : err.message === "FORBIDDEN" ? 403 : 500;
     return res.status(code).json({ error: err.message });
   }
 };

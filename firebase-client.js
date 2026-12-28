@@ -54,7 +54,7 @@ window.SN_FB = {
 
   isAdminUser(user = auth.currentUser, role = window.SN_FB.role) {
     if (!user) return false;
-    return role === "admin" || String(user.email || "").toLowerCase() === ADMIN_EMAIL;
+    return role === "admin" || (String(user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified === true);
   },
 
   async loginWithEmail(email, password) {
@@ -162,13 +162,6 @@ window.SN_FB = {
     return deleteDoc(doc(db, col, String(id)));
   },
 
-  async createOrderInFirestore(order) {
-    const uid = auth.currentUser?.uid || "guest";
-    const id = order.id || ("SN_" + Date.now());
-    await setDoc(doc(db, "orders", id), { ...order, id, uid, createdAt: new Date().toISOString() });
-    return id;
-  },
-
   async fetchUserOrders(uid) {
     if (!uid) return [];
     try {
@@ -248,7 +241,7 @@ onAuthStateChanged(auth, async (user) => {
   window.SN_FB.currentUser = user;
   if (user) {
     const tokenRes = await user.getIdTokenResult().catch(() => null);
-    const emailIsAdmin = String(user.email || "").toLowerCase() === ADMIN_EMAIL;
+    const emailIsAdmin = String(user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified === true;
     window.SN_FB.role = emailIsAdmin ? "admin" : (tokenRes?.claims?.role || "user");
   } else {
     window.SN_FB.role = null;

@@ -8,7 +8,7 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.role == 'admin' ||
-        request.auth.token.email == 'akashkumar906552@gmail.com'
+        (request.auth.token.email == 'akashkumar906552@gmail.com' && request.auth.token.email_verified == true)
       );
     }
     function isShopOwner() {
@@ -42,11 +42,10 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Orders: user can read own orders; Admin can read/update all orders (for Preparing -> Delivered lifecycle)
+    // Orders: strictly server/Admin only for writes — client cannot create fake orders
     match /orders/{orderId} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid) || (isShopOwner() && resource.data.shopOwnerUid == request.auth.uid);
-      allow create: if isAdmin() || (isSignedIn() && request.resource.data.uid == request.auth.uid);
-      allow update, delete: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
     match /users/{uid} {
