@@ -237,6 +237,9 @@ window.SN_FB = {
 
 getRedirectResult(auth).catch(() => null);
 
+window.SN_FB_READY = true;
+document.dispatchEvent(new Event("sn:fbready"));
+
 onAuthStateChanged(auth, async (user) => {
   window.SN_FB.currentUser = user;
   if (user) {

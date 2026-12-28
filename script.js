@@ -479,18 +479,20 @@
   }
 
   // ===== 5B. LIVE FIRESTORE CATALOG SYNC (ALL CUSTOMER PAGES) =====
-  if (window.SN_FB) {
-    window.SN_FB.fetchPublicCatalog().then((res) => {
-      if (!res) return;
-      const store = getStore();
-      store.categories = res.categories || [];
-      store.shops = res.shops || [];
-      store.products = res.products || [];
-      store.coupons = res.coupons || [];
-      saveStore(store);
-      document.dispatchEvent(new Event("sn:catalog"));
-    });
+  async function syncPublicCatalog() {
+    if (!window.SN_FB) return;
+    const res = await window.SN_FB.fetchPublicCatalog();
+    if (!res) return;
+    const store = getStore();
+    store.categories = res.categories || [];
+    store.shops = res.shops || [];
+    store.products = res.products || [];
+    store.coupons = res.coupons || [];
+    saveStore(store);
+    document.dispatchEvent(new Event("sn:catalog"));
   }
+  if (window.SN_FB) syncPublicCatalog();
+  else document.addEventListener("sn:fbready", syncPublicCatalog);
 
   // ===== 6. SHOPS PAGE (shops.html) =====
   if ($("#shopsGrid")) {
@@ -1515,7 +1517,7 @@
           <div class="box-head" style="margin-bottom:1rem;flex-wrap:wrap">
             <div><h1 style="font-size:1.75rem">Admin Control Center</h1><p class="muted">Verified Google Admin • Live Firestore Control</p></div>
             <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-              ${!store.products.length ? `<button class="btn sm" id="publishStarterBtn">⚡ Publish Starter Catalog to Firestore</button>` : ""}
+              ${(!store.products.length || !(store.categories || []).length) ? `<button class="btn sm" id="publishStarterBtn">⚡ Publish Starter Catalog to Firestore</button>` : ""}
               <button class="btn sm line" data-adm-tab="categories">📂 Categories (${(store.categories || []).length})</button>
               <button class="btn sm orange" data-adm-tab="cloths">👕 Cloths (${store.products.length})</button>
             </div>
@@ -1980,6 +1982,7 @@
     }
 
     document.addEventListener("sn:auth", initAdmin);
+    document.addEventListener("sn:fbready", initAdmin);
     initAdmin();
   }
 
