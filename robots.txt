@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /shop-dashboard.html
+Disallow: /api/
+
+Sitemap: https://stylenear-gamma.vercel.app/sitemap.xml

@@ -346,7 +346,7 @@
           strip.hidden = false;
           strip.innerHTML = nearby.map((s) => `
             <div class="nearby-pill" onclick="location.href='shops.html?mode=off'">
-              <img src="${escUrl(s.img)}" alt="${esc(s.name)}">
+              <img src="${escUrl(s.img)}" alt="${esc(s.name)}" loading="lazy">
               <div><b>${esc(s.name)}</b><span>📍 ${Number(s.km || 0)} km away • 30–90 min</span></div>
             </div>`).join("");
         } else {
@@ -370,7 +370,7 @@
         return `
         <article class="card" data-pid="${esc(p.id)}">
           <span class="badge-off">${pct}% OFF</span>
-          <div class="photo"><img src="${escUrl(p.img)}" alt="${esc(p.name)}"></div>
+          <div class="photo"><img src="${escUrl(p.img)}" alt="${esc(p.name)}" loading="lazy"></div>
           <button class="wish" data-wid="${esc(p.id)}" aria-label="Wishlist" aria-pressed="${wish.has(String(p.id))}">
             <svg><use href="#i-heart"/></svg>
           </button>
@@ -545,7 +545,7 @@
       $("#shopsGrid").innerHTML = list.map((s) => `
         <article class="shop-card">
           <div class="shop-cover">
-            <img src="${escUrl(s.img)}" alt="${esc(s.name)}">
+            <img src="${escUrl(s.img)}" alt="${esc(s.name)}" loading="lazy">
             <span class="shop-badge ${s.type === "off" ? "off" : ""}">${s.type === "off" ? "🏬 Nearby Shop" : "🌐 Online Store"}</span>
             <button class="wish" data-shop-wish="${esc(s.id)}" aria-label="Save Shop"><svg><use href="#i-heart"/></svg></button>
           </div>
