@@ -9,12 +9,12 @@ async function readRawBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
-    req.on("end", () => resolve(chunks.length ? Buffer.concat(chunks).toString("utf8") : JSON.stringify(req.body || {})));
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
     req.on("error", reject);
   });
 }
 
-module.exports = async (req, res) => {
+async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
 
   try {
@@ -68,7 +68,7 @@ module.exports = async (req, res) => {
         const data = snap.data();
         if (data.paymentStatus === "PAID" || data.paymentStatus === "PAID_NEEDS_REFUND") return;
 
-        if (paidAmount > 0 && Math.abs(paidAmount - Number(data.amount)) > 1) {
+        if (!Number.isFinite(paidAmount) || paidAmount <= 0 || Math.abs(paidAmount - Number(data.amount)) > 1) {
           throw new Error("AMOUNT_MISMATCH");
         }
 
@@ -124,6 +124,9 @@ module.exports = async (req, res) => {
     return res.status(200).json({ ok: true });
   } catch (err) {
     const code = err.message === "AMOUNT_MISMATCH" ? 400 : 500;
-    return res.status(code).json({ error: err.message });
+    return res.status(code).json({ error: code === 400 ? "Payment amount mismatch" : "Webhook processing failed" });
   }
-};
+}
+
+handler.config = { api: { bodyParser: false } };
+module.exports = handler;

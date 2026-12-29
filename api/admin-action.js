@@ -11,47 +11,61 @@ module.exports = async (req, res) => {
     const db = await resolveDb();
     const { action, targetId, payload = {} } = req.body || {};
 
+    if (!targetId || typeof targetId !== "string") {
+      return res.status(400).json({ error: "Invalid targetId" });
+    }
+
     if (action === "approve_shop") {
       const reqRef = db.collection("shopRequests").doc(targetId);
-      const reqSnap = await reqRef.get();
-      if (!reqSnap.exists) return res.status(404).json({ error: "Request not found" });
-      const r = reqSnap.data();
+      let approvedShop = null;
+      let reqData = null;
 
-      const shopName = String(r.shopName || "StyleNear Shop");
-      const newShop = {
-        name: shopName,
-        owner: r.owner || "Partner",
-        ownerUid: r.ownerUid || "",
-        mono: shopName.slice(0, 2).toUpperCase(),
-        color: r.type === "off" ? "orange" : "purple",
-        type: r.type === "off" ? "off" : "on",
-        rating: 4.5,
-        reviews: "New",
-        dist: r.type === "off" ? 1.5 : 0,
-        delivery: r.type === "off" ? (r.area || "1.5 km away") : "Fast Delivery (2–5 days)",
-        img: "images/pages/s1.jpg",
-        cats: ["Men", "Women"],
-        fullCats: Array.isArray(r.cats) && r.cats.length ? r.cats : ["Men's Fashion", "Women's Fashion"],
-        area: r.area || "",
-        gst: r.gst || "",
-        active: true,
-        sales: 0,
-        orders: 0,
-        createdAt: new Date().toISOString()
-      };
-      const shopRef = await db.collection("shops").add(newShop);
-      await reqRef.update({ status: "approved" });
-      if (r.ownerUid && r.ownerUid !== "guest") {
-        await admin.auth().setCustomUserClaims(r.ownerUid, { role: "shop_owner" });
+      await db.runTransaction(async (tx) => {
+        const reqSnap = await tx.get(reqRef);
+        if (!reqSnap.exists) throw new Error("NOT_FOUND");
+        const r = reqSnap.data();
+        if (r.status !== "pending") throw new Error("ALREADY_PROCESSED");
+        reqData = r;
+
+        const shopName = String(r.shopName || "StyleNear Shop");
+        const newShop = {
+          name: shopName,
+          owner: r.owner || "Partner",
+          ownerUid: r.ownerUid || "",
+          mono: shopName.slice(0, 2).toUpperCase(),
+          color: r.type === "off" ? "orange" : "purple",
+          type: r.type === "off" ? "off" : "on",
+          rating: 4.5,
+          reviews: "New",
+          dist: r.type === "off" ? 1.5 : 0,
+          delivery: r.type === "off" ? (r.area || "1.5 km away") : "Fast Delivery (2–5 days)",
+          img: "images/pages/s1.jpg",
+          cats: ["Men", "Women"],
+          fullCats: Array.isArray(r.cats) && r.cats.length ? r.cats : ["Men's Fashion", "Women's Fashion"],
+          area: r.area || "",
+          gst: r.gst || "",
+          active: true,
+          sales: 0,
+          orders: 0,
+          createdAt: new Date().toISOString()
+        };
+        const shopRef = db.collection("shops").doc(`shop_${targetId}`);
+        tx.set(shopRef, newShop);
+        tx.update(reqRef, { status: "approved" });
+        approvedShop = { id: shopRef.id, ...newShop };
+      });
+
+      if (reqData.ownerUid && reqData.ownerUid !== "guest") {
+        await admin.auth().setCustomUserClaims(reqData.ownerUid, { role: "shop_owner" });
       }
-      if (r.email) {
+      if (reqData.email) {
         await sendEmail({
-          to: r.email,
+          to: reqData.email,
           subject: "Your StyleNear Shop is Approved!",
-          html: `<h2>Congratulations ${escapeHtml(r.owner)}!</h2><p>Your shop <b>${escapeHtml(shopName)}</b> is now live on StyleNear.</p>`
+          html: `<h2>Congratulations ${escapeHtml(reqData.owner || "Partner")}!</h2><p>Your shop <b>${escapeHtml(approvedShop.name)}</b> is now live on StyleNear.</p>`
         }).catch(() => {});
       }
-      return res.status(200).json({ ok: true, shop: { id: shopRef.id, ...newShop } });
+      return res.status(200).json({ ok: true, shop: approvedShop });
     }
 
     if (action === "toggle_shop") {
@@ -77,7 +91,9 @@ module.exports = async (req, res) => {
 
     return res.status(400).json({ error: "Unknown admin action" });
   } catch (err) {
+    if (err.message === "NOT_FOUND") return res.status(404).json({ error: "Request not found" });
+    if (err.message === "ALREADY_PROCESSED") return res.status(409).json({ error: "Shop request already processed" });
     const code = err.message === "UNAUTHORIZED" ? 401 : err.message === "FORBIDDEN" ? 403 : 500;
-    return res.status(code).json({ error: err.message });
+    return res.status(code).json({ error: code === 500 ? "Admin action failed" : err.message });
   }
 };

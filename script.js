@@ -51,7 +51,7 @@
     try {
       const v = localStorage.getItem(k);
       // XSS defense: neutralize angle brackets/quotes inside stored strings
-      return v ? JSON.parse(v, (_, x) => typeof x === "string" ? x.replace(/</g, "‹").replace(/>/g, "›").replace(/"/g, "”") : x) : d;
+      return v ? JSON.parse(v, (_, x) => typeof x === "string" ? x.replace(/</g, "‹").replace(/>/g, "›") : x) : d;
     } catch { return d; }
   };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -346,8 +346,8 @@
           strip.hidden = false;
           strip.innerHTML = nearby.map((s) => `
             <div class="nearby-pill" onclick="location.href='shops.html?mode=off'">
-              <img src="${s.img}" alt="${s.name}">
-              <div><b>${s.name}</b><span>📍 ${s.km} km away • 30–90 min</span></div>
+              <img src="${escUrl(s.img)}" alt="${esc(s.name)}">
+              <div><b>${esc(s.name)}</b><span>📍 ${Number(s.km || 0)} km away • 30–90 min</span></div>
             </div>`).join("");
         } else {
           strip.hidden = true;
@@ -432,11 +432,11 @@
         if (!p) return;
         const modal = openModal(`
           <div class="grid g2" style="align-items:center">
-            <img src="${p.img}" alt="${p.name}" style="width:100%;height:19rem;object-fit:cover;border-radius:.9rem;background:#f4efff">
+            <img src="${escUrl(p.img)}" alt="${esc(p.name)}" style="width:100%;height:19rem;object-fit:cover;border-radius:.9rem;background:#f4efff">
             <div>
-              <span class="pill soft">${p.cat} • ⭐ ${p.rating}</span>
-              <h2 style="margin:.5rem 0 .25rem;font-size:1.45rem">${p.name}</h2>
-              <p class="muted">Sold by <b>${p.shop}</b> • Stock: <b>${p.stock} left</b></p>
+              <span class="pill soft">${esc(p.cat)} • ⭐ ${Number(p.rating || 4.5)}</span>
+              <h2 style="margin:.5rem 0 .25rem;font-size:1.45rem">${esc(p.name)}</h2>
+              <p class="muted">Sold by <b>${esc(p.shop)}</b> • Stock: <b>${Number(p.stock || 0)} left</b></p>
               <div style="display:flex;align-items:baseline;gap:.6rem;margin:.85rem 0">
                 <strong style="font-size:1.6rem;color:var(--purple)">${money(p.price)}</strong>
                 <span class="muted" style="text-decoration:line-through">${money(p.mrp)}</span>
@@ -448,7 +448,7 @@
                 <button class="btn wide" id="mAdd">Add to Cart</button>
                 <button class="btn orange wide" id="mBuy">Buy Now →</button>
               </div>
-              <a class="btn line sm wide" href="product.html?id=${p.id}">View Full Product &amp; Store Pickup →</a>
+              <a class="btn line sm wide" href="product.html?id=${encodeURIComponent(p.id)}">View Full Product &amp; Store Pickup →</a>
             </div>
           </div>`);
         modal.addEventListener("click", (ev) => {
@@ -545,22 +545,22 @@
       $("#shopsGrid").innerHTML = list.map((s) => `
         <article class="shop-card">
           <div class="shop-cover">
-            <img src="${s.img}" alt="${s.name}">
+            <img src="${escUrl(s.img)}" alt="${esc(s.name)}">
             <span class="shop-badge ${s.type === "off" ? "off" : ""}">${s.type === "off" ? "🏬 Nearby Shop" : "🌐 Online Store"}</span>
-            <button class="wish" data-shop-wish="${s.id}" aria-label="Save Shop"><svg><use href="#i-heart"/></svg></button>
+            <button class="wish" data-shop-wish="${esc(s.id)}" aria-label="Save Shop"><svg><use href="#i-heart"/></svg></button>
           </div>
           <div class="shop-body">
             <div class="shop-top">
-              <div class="shop-mono ${s.color}">${s.mono}</div>
+              <div class="shop-mono ${esc(s.color)}">${esc(s.mono)}</div>
               <div>
-                <div class="shop-title">${s.name}</div>
-                <div class="shop-rating">⭐ ${s.rating} <span>(${s.reviews} reviews)</span></div>
+                <div class="shop-title">${esc(s.name)}</div>
+                <div class="shop-rating">⭐ ${Number(s.rating || 4.5)} <span>(${esc(s.reviews)} reviews)</span></div>
               </div>
             </div>
-            <div class="shop-tags">${s.cats.map((c) => `<span>${c}</span>`).join("")}</div>
+            <div class="shop-tags">${(s.cats || []).map((c) => `<span>${esc(c)}</span>`).join("")}</div>
             <div class="shop-foot">
-              <span>${s.type === "off" ? "📍 " : "🚚 "}${s.delivery}</span>
-              <button class="btn sm ${s.type === "off" ? "orange" : ""}" data-visit="${s.id}">Visit Shop →</button>
+              <span>${s.type === "off" ? "📍 " : "🚚 "}${esc(s.delivery)}</span>
+              <button class="btn sm ${s.type === "off" ? "orange" : ""}" data-visit="${esc(s.id)}">Visit Shop →</button>
             </div>
           </div>
         </article>`).join("") || `<p class="muted" style="grid-column:1/-1;text-align:center;padding:2rem">No shops match your selected filters.</p>`;
@@ -593,15 +593,15 @@
         const items = shopProds.length ? shopProds : store.products.filter((p) => p.status === "approved").slice(0, 4);
         const modal = openModal(`
           <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem">
-            <div class="shop-mono ${s.color}" style="width:3.2rem;height:3.2rem;font-size:1.1rem">${s.mono}</div>
-            <div><h2>${s.name}</h2><p class="muted">⭐ ${s.rating} (${s.reviews} reviews) • ${s.delivery}</p></div>
+            <div class="shop-mono ${esc(s.color)}" style="width:3.2rem;height:3.2rem;font-size:1.1rem">${esc(s.mono)}</div>
+            <div><h2>${esc(s.name)}</h2><p class="muted">⭐ ${Number(s.rating || 4.5)} (${esc(s.reviews)} reviews) • ${esc(s.delivery)}</p></div>
           </div>
           <div class="grid g2">
             ${items.map((p) => `
               <div class="box" style="padding:.75rem;display:flex;gap:.75rem;align-items:center">
-                <img src="${p.img}" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:.6rem">
-                <div style="flex:1"><b style="font-size:.88rem">${p.name}</b><div style="color:var(--purple);font-weight:800">${money(p.price)}</div></div>
-                <button class="btn sm" data-shop-add="${p.id}">Add</button>
+                <img src="${escUrl(p.img)}" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:.6rem">
+                <div style="flex:1"><b style="font-size:.88rem">${esc(p.name)}</b><div style="color:var(--purple);font-weight:800">${money(p.price)}</div></div>
+                <button class="btn sm" data-shop-add="${esc(p.id)}">Add</button>
               </div>`).join("")}
           </div>`);
         modal.addEventListener("click", (ev) => {
@@ -649,10 +649,10 @@
         return `
           <div class="cart-item" data-idx="${i.idx}">
             <input type="checkbox" ${i.checked !== false ? "checked" : ""} aria-label="Select item">
-            <img src="${i.img}" alt="${i.n}">
+            <img src="${escUrl(i.img)}" alt="${esc(i.n)}">
             <div class="cart-item-info">
-              <h4>${i.n}</h4>
-              <div class="meta">${i.meta || "Size: M"}</div>
+              <h4>${esc(i.n)}</h4>
+              <div class="meta">${esc(i.meta || "Size: M")}</div>
               <span class="pill ${i.kind === "on" ? "green" : "warn"}" style="margin-top:.35rem">${i.kind === "on" ? "In Stock" : "Nearby Shop"}</span>
             </div>
             <div class="cart-price">
