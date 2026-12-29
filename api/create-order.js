@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
   try {
     const user = await verifyUser(req);
     const db = await resolveDb();
-    const { items = [], couponCode = "", address = "", paymentMethod = "CASHFREE", pickupMode = "delivery" } = req.body || {};
+    const { items = [], couponCode = "", address = "", phone = "", paymentMethod = "CASHFREE", pickupMode = "delivery" } = req.body || {};
 
     if (!Array.isArray(items) || items.length === 0 || items.length > 25) {
       return res.status(400).json({ error: "Invalid cart items" });
@@ -18,6 +18,16 @@ module.exports = async (req, res) => {
 
     const payMethod = paymentMethod === "COD" ? "COD" : "CASHFREE";
     const isPickup = pickupMode === "pickup";
+
+    const rawPhone = String(phone || user.phone_number || "").replace(/\D/g, "");
+    const cleanPhone = rawPhone.length > 10 && rawPhone.startsWith("91") ? rawPhone.slice(-10) : rawPhone;
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      return res.status(400).json({ error: "Please enter a valid 10-digit mobile number" });
+    }
+    const cleanAddr = String(address || "").trim();
+    if (!isPickup && cleanAddr.length < 8) {
+      return res.status(400).json({ error: "Please enter a valid delivery address" });
+    }
 
     // 1. Server-side price, size, and stock lookup (never trust client price)
     const prodRefs = items.map((i) => db.collection("products").doc(String(i.productId)));
@@ -88,7 +98,8 @@ module.exports = async (req, res) => {
       amount: totalAmount,
       pickupMode: isPickup ? "pickup" : "delivery",
       rider: isPickup ? "Store Pickup (20 min)" : "Assigning Rider",
-      address: String(address).slice(0, 300),
+      phone: cleanPhone,
+      address: (isPickup ? (cleanAddr || "Store Pickup (20 min)") : cleanAddr).slice(0, 300),
       paymentMethod: payMethod,
       payment: payMethod === "COD" ? "COD" : "Cashfree Pending",
       paymentStatus: payMethod === "COD" ? "COD_PENDING" : "PENDING",
@@ -131,7 +142,7 @@ module.exports = async (req, res) => {
         customer_details: {
           customer_id: user.uid,
           customer_email: user.email || "customer@stylenear.com",
-          customer_phone: user.phone_number || "9876543210"
+          customer_phone: cleanPhone
         },
         order_meta: {
           return_url: `${origin}/track.html?order_id=${orderId}`

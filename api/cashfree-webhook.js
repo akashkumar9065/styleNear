@@ -43,12 +43,20 @@ module.exports = async (req, res) => {
     const paidAmount = Number(payload?.data?.order?.order_amount || 0);
     const paymentStatus = payload?.data?.payment?.payment_status;
 
-    if (!orderId || paymentStatus !== "SUCCESS") {
-      return res.status(200).json({ received: true });
-    }
+    if (!orderId) return res.status(200).json({ received: true });
 
     const db = await resolveDb();
     const orderRef = db.collection("orders").doc(orderId);
+
+    if (paymentStatus !== "SUCCESS") {
+      if (paymentStatus === "FAILED" || paymentStatus === "USER_DROPPED") {
+        const snap = await orderRef.get();
+        if (snap.exists && snap.data().paymentStatus === "PENDING") {
+          await orderRef.update({ paymentStatus: "FAILED", payment: "Payment Failed", status: "Cancelled" });
+        }
+      }
+      return res.status(200).json({ received: true });
+    }
     let orderData = null;
 
     // 2. Transaction: read order + all products first, then update stock & mark PAID

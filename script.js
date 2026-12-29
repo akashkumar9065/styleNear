@@ -43,9 +43,7 @@
   };
 
   const DEFAULT_CART = [];
-  const DEFAULT_ADDR = [
-    { label: "Home", line: "123, MG Road, Mangaluru, Karnataka - 575001", def: true }
-  ];
+  const DEFAULT_ADDR = [];
 
   // ===== 2. STORAGE ENGINE =====
   const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
@@ -78,10 +76,10 @@
   }
   function getWish() {
     const uid = currentUid();
-    return new Set(load(wishKey(), []));
+    return new Set(load(wishKey(), []).map(String));
   }
   function setWish(w) {
-    const arr = [...w];
+    const arr = [...w].map(String);
     save(wishKey(), arr);
     const uid = currentUid();
     if (uid !== "guest" && window.SN_FB) window.SN_FB.saveUserWishlist(uid, arr);
@@ -91,7 +89,7 @@
   function addToCart(item) {
     const cart = getCart().map((x) => ({ ...x }));
     const sz = item.size || "M";
-    const found = cart.find((x) => x.n === item.n && x.kind === (item.kind || "on") && (x.size || "M") === sz);
+    const found = cart.find((x) => String(x.id) === String(item.id) && x.kind === (item.kind || "on") && (x.size || "M") === sz);
     if (found) found.q += 1;
     else cart.push({ checked: true, q: 1, kind: "on", size: sz, mrp: Math.round(item.p * 1.4), meta: `Size: ${sz} | Standard`, ...item });
     setCart(cart);
@@ -366,7 +364,7 @@
         <article class="card" data-pid="${p.id}">
           <span class="badge-off">${pct}% OFF</span>
           <div class="photo"><img src="${p.img}" alt="${p.name}"></div>
-          <button class="wish" data-wid="${p.id}" aria-label="Wishlist" aria-pressed="${wish.has(p.id)}">
+          <button class="wish" data-wid="${p.id}" aria-label="Wishlist" aria-pressed="${wish.has(String(p.id))}">
             <svg><use href="#i-heart"/></svg>
           </button>
           <div class="info">
@@ -403,7 +401,7 @@
       const wBtn = e.target.closest("[data-wid]");
       if (wBtn) {
         e.stopPropagation();
-        const id = Number(wBtn.dataset.wid);
+        const id = String(wBtn.dataset.wid);
         wish.has(id) ? wish.delete(id) : wish.add(id);
         setWish(wish);
         wBtn.setAttribute("aria-pressed", wish.has(id));
@@ -414,7 +412,7 @@
       const addBtn = e.target.closest("[data-addid]");
       if (addBtn) {
         e.stopPropagation();
-        const p = getStore().products.find((x) => x.id === Number(addBtn.dataset.addid));
+        const p = getStore().products.find((x) => String(x.id) === String(addBtn.dataset.addid));
         if (!p) return;
         addToCart({ id: p.id, n: p.name, p: p.price, mrp: p.mrp, img: p.img, kind: mode === "offline" ? "off" : "on", meta: `Size: M | ${p.shop}` });
         toast(`${p.name} added to cart ✓`);
@@ -423,7 +421,7 @@
 
       const card = e.target.closest(".card[data-pid]");
       if (card) {
-        const p = getStore().products.find((x) => x.id === Number(card.dataset.pid));
+        const p = getStore().products.find((x) => String(x.id) === String(card.dataset.pid));
         if (!p) return;
         const modal = openModal(`
           <div class="grid g2" style="align-items:center">
@@ -602,7 +600,8 @@
         modal.addEventListener("click", (ev) => {
           const ab = ev.target.closest("[data-shop-add]");
           if (ab) {
-            const p = getStore().products.find((x) => x.id === Number(ab.dataset.shopAdd));
+            const p = getStore().products.find((x) => String(x.id) === String(ab.dataset.shopAdd));
+            if (!p) return;
             addToCart({ id: p.id, n: p.name, p: p.price, mrp: p.mrp, img: p.img, kind: s.type, meta: `From: ${s.name}` });
             toast(`${p.name} added from ${s.name} ✓`);
           }
@@ -621,7 +620,20 @@
     let appliedCoupon = null;
 
     function renderCart() {
+      const store = getStore();
       const cart = getCart();
+      if (store.products?.length) {
+        let changed = false;
+        cart.forEach((c) => {
+          const live = store.products.find((x) => String(x.id) === String(c.id));
+          if (live && (c.p !== Number(live.price) || c.mrp !== Number(live.mrp))) {
+            c.p = Number(live.price);
+            c.mrp = Number(live.mrp);
+            changed = true;
+          }
+        });
+        if (changed) save(cartKey(), cart);
+      }
       const onItems = cart.map((c, idx) => ({ ...c, idx })).filter((c) => c.kind === "on");
       const offItems = cart.map((c, idx) => ({ ...c, idx })).filter((c) => c.kind === "off");
 
@@ -703,8 +715,8 @@
       const addLike = e.target.closest("[data-like-add]");
       if (addLike) {
         const parts = addLike.dataset.likeAdd.split("|");
-        const [id, n, p, img] = parts.length === 4 ? parts : [1, parts[0], parts[1], parts[2]];
-        addToCart({ id: Number(id), n, p: Number(p), img, size: "M", kind: "on", meta: "Size: M | Trending Pick" });
+        const [id, n, p, img] = parts.length === 4 ? parts : ["1", parts[0], parts[1], parts[2]];
+        addToCart({ id, n, p: Number(p), img, size: "M", kind: "on", meta: "Size: M | Trending Pick" });
         renderCart();
         toast(`${n} added to cart ✓`);
       }
@@ -727,25 +739,67 @@
         if (!cart.length) { toast("Please select at least 1 item"); return; }
         const total = $("#sumTotal").textContent;
         const addrs = load("sn_addresses", DEFAULT_ADDR);
+        const savedPhone = load("sn_user_phone", window.SN_FB?.currentUser?.phoneNumber || "");
+        const addrFieldHtml = addrs.length
+          ? `<label class="field">Delivery Address<select id="chkAddr">${addrs.map((a) => `<option>${esc(a.label)} — ${esc(a.line)}</option>`).join("")}<option value="__new__">+ Enter New Address</option></select></label>
+             <label class="field" id="chkNewAddrWrap" hidden>New Delivery Address *<textarea id="chkNewAddr" rows="2" placeholder="House/Flat, Street, Area, City - Pincode"></textarea></label>`
+          : `<label class="field" id="chkNewAddrWrap">Delivery Address *<textarea id="chkNewAddr" rows="2" required placeholder="House/Flat, Street, Area, City - Pincode"></textarea></label>`;
         const modal = openModal(`
           <h2>Cashfree Secure Checkout</h2>
           <p class="muted" style="margin-bottom:1rem">Payable Amount: <b style="color:var(--purple)">${total}</b></p>
           <form id="checkoutForm">
             <label class="field">Delivery / Pickup Option<select id="chkPickup"><option value="delivery">🚚 Express Delivery (₹49)</option><option value="pickup">🏬 Reserve &amp; Pick Up in 20 Min (₹0 Fee)</option></select></label>
-            <label class="field">Delivery Address<select id="chkAddr">${addrs.map((a) => `<option>${esc(a.label)} — ${esc(a.line)}</option>`).join("")}</select></label>
+            <label class="field">Mobile Number (10 digits) *<input id="chkPhone" type="tel" maxlength="13" required value="${esc(savedPhone)}" placeholder="9876543210"></label>
+            ${addrFieldHtml}
             <label class="field">Payment Method<select id="chkPay"><option>Cashfree UPI (GPay / PhonePe / Paytm)</option><option>Cashfree Card / NetBanking</option><option>Cash on Delivery (COD)</option></select></label>
             <button class="btn wide" type="submit">🔒 Pay &amp; Place Order (${total}) →</button>
           </form>`);
+        const fullTotal = Number(total.replace(/[^0-9.]/g, ""));
+        $("#chkPickup", modal).addEventListener("change", (ev) => {
+          const isPick = ev.target.value === "pickup";
+          const t = money(isPick ? Math.max(1, fullTotal - 49) : fullTotal);
+          $("button[type=submit]", modal).textContent = `🔒 Pay & Place Order (${t}) →`;
+          $("p b", modal).textContent = t;
+          const na = $("#chkNewAddr", modal);
+          if (na && !addrs.length) na.required = !isPick;
+        });
+        $("#chkAddr", modal)?.addEventListener("change", (ev) => {
+          const wrap = $("#chkNewAddrWrap", modal);
+          if (wrap) wrap.hidden = ev.target.value !== "__new__";
+        });
         $("#checkoutForm", modal).addEventListener("submit", async (ev) => {
           ev.preventDefault();
           const btn = $("button[type=submit]", modal);
-          btn.disabled = true;
-          btn.textContent = "Processing...";
 
           const payVal = $("#chkPay", modal).value;
           const payMode = payVal.includes("COD") ? "COD" : "CASHFREE";
           const pickupMode = $("#chkPickup", modal).value;
-          const addr = $("#chkAddr", modal).value;
+          const phoneDigits = ($("#chkPhone", modal).value || "").replace(/\D/g, "").slice(-10);
+          if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+            toast("Please enter a valid 10-digit mobile number");
+            return;
+          }
+          save("sn_user_phone", phoneDigits);
+
+          let addr = $("#chkAddr", modal)?.value || "";
+          if (!addrs.length || addr === "__new__") {
+            const newLine = ($("#chkNewAddr", modal)?.value || "").trim();
+            if (pickupMode !== "pickup" && newLine.length < 8) {
+              toast("Please enter your full delivery address");
+              return;
+            }
+            if (newLine.length >= 8) {
+              addr = newLine;
+              const updatedAddrs = load("sn_addresses", []);
+              updatedAddrs.push({ label: updatedAddrs.length ? "Saved" : "Home", line: newLine, def: !updatedAddrs.length });
+              save("sn_addresses", updatedAddrs);
+            } else {
+              addr = "Store Pickup (20 min)";
+            }
+          }
+
+          btn.disabled = true;
+          btn.textContent = "Processing...";
 
           const token = window.SN_FB ? await window.SN_FB.getIdToken() : null;
           if (!token) {
@@ -763,6 +817,7 @@
                 items: cart.map((c) => ({ productId: c.id, qty: c.q, size: c.size || "M" })),
                 couponCode: appliedCoupon?.code || "",
                 address: addr,
+                phone: phoneDigits,
                 paymentMethod: payMode,
                 pickupMode
               })
@@ -781,6 +836,7 @@
             if (!data.paymentSessionId || !window.Cashfree) {
               throw new Error("Payment session could not be started");
             }
+            localStorage.setItem("sn_pending_clear_cart", String(data.orderId));
             closeModal();
             const cf = window.Cashfree({ mode: data.cashfreeMode || "production" });
             cf.checkout({ paymentSessionId: data.paymentSessionId, redirectTarget: "_self" });
@@ -884,22 +940,49 @@
   // ===== 8. TRACK ORDER PAGE (track.html) =====
   if ($("#trackOrderId")) {
     const reqOrderId = new URLSearchParams(location.search).get("order_id");
+    let currentTrackOrder = null;
 
     function renderTrackOrder(ord) {
+      currentTrackOrder = ord || null;
       if (!ord) {
         $("#trackOrderId").textContent = "No Active Orders";
         $("#trackDate").textContent = "Place an order from your cart to track it live here.";
         $("#trackStatus").textContent = "—";
         return;
       }
-      $("#trackOrderId").textContent = `Order ${ord.id}`;
-      $("#trackDate").textContent = `Ordered on: ${ord.date || "Just Now"} • ${ord.payment || "Paid"}`;
-      $("#trackStatus").textContent = `● ${ord.status}`;
-      $("#trackStatus").className = `pill ${statusClass(ord.status) === "delivered" ? "green" : "warn"}`;
+      const pStat = String(ord.paymentStatus || "").toUpperCase();
+      const isCancelled = ord.status === "Cancelled" || pStat === "PAID_NEEDS_REFUND" || pStat === "FAILED" || pStat === "CANCELLED";
+      const isUnpaidPending = ord.paymentMethod !== "COD" && pStat === "PENDING";
 
-      const stepIdx = ord.status === "Delivered" ? 4 : (ord.status === "Out for Delivery" || ord.status === "Shipped") ? 3 : ord.status === "Preparing" ? 2 : 1;
+      if (!isUnpaidPending && !isCancelled && localStorage.getItem("sn_pending_clear_cart") === String(ord.id)) {
+        localStorage.removeItem("sn_pending_clear_cart");
+        setCart(getCart().filter((i) => i.checked === false));
+      }
+
+      $("#trackOrderId").textContent = `Order ${ord.id}`;
+      $("#trackDate").textContent = `Ordered on: ${ord.date || ord.createdAt?.slice(0, 10) || "Just Now"} • ${ord.payment || pStat || "Pending"}`;
+
+      if (isCancelled) {
+        $("#trackStatus").textContent = pStat === "PAID_NEEDS_REFUND" ? "● Refund Initiated" : "● Cancelled / Failed";
+        $("#trackStatus").className = "pill red";
+      } else if (isUnpaidPending) {
+        $("#trackStatus").textContent = "● Payment Pending";
+        $("#trackStatus").className = "pill warn";
+      } else {
+        $("#trackStatus").textContent = `● ${ord.status}`;
+        $("#trackStatus").className = `pill ${statusClass(ord.status) === "delivered" ? "green" : "warn"}`;
+      }
+
+      const stepIdx = isCancelled || isUnpaidPending
+        ? 0
+        : ord.status === "Delivered" ? 4 : (ord.status === "Out for Delivery" || ord.status === "Shipped") ? 3 : ord.status === "Preparing" ? 2 : 1;
+      const firstLabel = isCancelled
+        ? ["Order Cancelled", pStat === "PAID_NEEDS_REFUND" ? "Out of stock — refund initiated" : "Payment not completed"]
+        : isUnpaidPending
+          ? ["Payment Pending", "Awaiting payment confirmation"]
+          : ["Order Placed", "Order confirmed"];
       const labels = [
-        ["Order Placed", "Order confirmed"],
+        firstLabel,
         ["Preparing", "Packed by shop"],
         ["Out for Delivery", ord.pickupMode === "pickup" ? "Ready for pickup" : "Rider on the way"],
         ["Delivered", "Order completed"]
@@ -944,19 +1027,35 @@
         openModal(`<h3>Live Delivery Route — Mangaluru</h3><img src="images/pages/map.jpg" style="width:100%;border-radius:.8rem;margin-top:.8rem">`);
       }
       if (e.target.id === "reqReturnBtn") {
+        if (!currentTrackOrder) { toast("No order selected for return"); return; }
         const modal = openModal(`
           <h3>Request Return / Exchange</h3>
-          <form id="retForm" style="margin-top:.8rem">
+          <p class="muted" style="margin:.35rem 0 .8rem">Order: <b>${esc(currentTrackOrder.id)}</b></p>
+          <form id="retForm">
             <label class="field">Reason<select id="retReason"><option>Size / Fit Issue</option><option>Damaged / Defective Item</option><option>Wrong Item Delivered</option></select></label>
-            <button class="btn wide">Submit Return Request</button>
+            <button class="btn wide" type="submit">Submit Return Request</button>
           </form>`);
-        $("#retForm", modal).addEventListener("submit", (ev) => {
+        $("#retForm", modal).addEventListener("submit", async (ev) => {
           ev.preventDefault();
-          const store = getStore();
-          if (store.orders[0]) store.orders[0].returnReq = $("#retReason", modal).value;
-          saveStore(store);
-          closeModal();
-          toast("Return request sent to Admin for approval ✓");
+          const reason = $("#retReason", modal).value;
+          const u = window.SN_FB?.currentUser;
+          try {
+            if (window.SN_FB) {
+              await window.SN_FB.submitContactTicket({
+                type: "return",
+                orderId: currentTrackOrder.id,
+                uid: u?.uid || "guest",
+                name: u?.displayName || currentTrackOrder.customer || "Customer",
+                email: u?.email || currentTrackOrder.email || "",
+                phone: currentTrackOrder.phone || "",
+                message: `Return Request for ${currentTrackOrder.id}: ${reason}`
+              });
+            }
+            closeModal();
+            toast("Return request sent to Admin for approval ✓");
+          } catch (err) {
+            toast(err.message || "Could not submit return request");
+          }
         });
       }
       if (e.target.dataset.toast) toast(e.target.dataset.toast);
