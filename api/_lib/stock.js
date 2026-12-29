@@ -23,4 +23,30 @@ async function deductStockInTx(db, tx, items) {
   }
 }
 
-module.exports = { deductStockInTx };
+// Close COD order on Delivered/Cancelled; restore stock if Cancelled while COD_PENDING
+async function closeOrderInTx(db, ref, data) {
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const order = snap.exists ? snap.data() : null;
+    if (order?.paymentStatus !== "COD_PENDING") {
+      tx.set(ref, data, { merge: true });
+      return;
+    }
+    const cancelled = data.status === "Cancelled";
+    const qty = new Map();
+    if (cancelled) {
+      for (const i of order.items || []) {
+        const pid = String(i.productId);
+        qty.set(pid, (qty.get(pid) || 0) + Number(i.qty || 1));
+      }
+    }
+    const refs = [...qty.keys()].map((p) => db.collection("products").doc(p));
+    const snaps = refs.length ? await tx.getAll(...refs) : [];
+    for (const s of snaps) {
+      if (s.exists) tx.update(s.ref, { stock: Number(s.data().stock || 0) + qty.get(s.id) });
+    }
+    tx.set(ref, { ...data, paymentStatus: cancelled ? "COD_CANCELLED" : "COD_PAID" }, { merge: true });
+  });
+}
+
+module.exports = { deductStockInTx, closeOrderInTx };

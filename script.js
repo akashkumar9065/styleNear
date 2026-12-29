@@ -359,7 +359,7 @@
         p.status === "approved" &&
         p.stock > 0 &&
         (!p.shopId || activeShopIds.has(p.shopId)) &&
-        p.modes.includes(mode) &&
+        (p.modes || ["online"]).includes(mode) &&
         p.name.toLowerCase().includes(q)
       );
 
@@ -368,18 +368,18 @@
         const sObj = shopMap[p.shopId];
         const locTag = mode === "offline" && sObj ? `📍 ${shopDistanceKm(sObj)} km` : `🚚 Online`;
         return `
-        <article class="card" data-pid="${p.id}">
+        <article class="card" data-pid="${esc(p.id)}">
           <span class="badge-off">${pct}% OFF</span>
-          <div class="photo"><img src="${p.img}" alt="${p.name}"></div>
-          <button class="wish" data-wid="${p.id}" aria-label="Wishlist" aria-pressed="${wish.has(String(p.id))}">
+          <div class="photo"><img src="${escUrl(p.img)}" alt="${esc(p.name)}"></div>
+          <button class="wish" data-wid="${esc(p.id)}" aria-label="Wishlist" aria-pressed="${wish.has(String(p.id))}">
             <svg><use href="#i-heart"/></svg>
           </button>
           <div class="info">
-            <div class="shop-meta"><span>${p.shop}</span><span>⭐ ${p.rating}</span></div>
-            <h4>${p.name}</h4>
+            <div class="shop-meta"><span>${esc(p.shop)}</span><span>⭐ ${Number(p.rating || 4.5)}</span></div>
+            <h4>${esc(p.name)}</h4>
             <div class="price-row"><strong>${money(p.price)}</strong><span class="mrp">${money(p.mrp)}</span></div>
             <div class="shop-meta" style="color:var(--purple)"><span>${locTag}</span></div>
-            <button class="btn add" data-addid="${p.id}">Add to Cart</button>
+            <button class="btn add" data-addid="${esc(p.id)}">Add to Cart</button>
           </div>
         </article>`;
       }).join("");
@@ -533,8 +533,8 @@
         if (types.length && !types.includes("all") && !types.includes(s.type)) return false;
         if (s.rating < minRate) return false;
         if (maxDist < 99 && (s.type !== "off" || s.km > maxDist)) return false;
-        if (cats.length && !cats.some((c) => s.fullCats.includes(c))) return false;
-        if (q && !s.name.toLowerCase().includes(q) && !s.fullCats.join(" ").toLowerCase().includes(q)) return false;
+        if (cats.length && !cats.some((c) => (s.fullCats || []).includes(c))) return false;
+        if (q && !s.name.toLowerCase().includes(q) && !(s.fullCats || []).join(" ").toLowerCase().includes(q)) return false;
         return true;
       });
 
@@ -1015,11 +1015,14 @@
     }
 
     async function loadTrack() {
-      const localOrders = getStore().orders || [];
-      let ord = reqOrderId ? localOrders.find((o) => o.id === reqOrderId) : localOrders[0];
-      if (!ord && window.SN_FB?.currentUser) {
+      let ord = null;
+      if (window.SN_FB?.currentUser) {
         const fbOrders = await window.SN_FB.fetchUserOrders(window.SN_FB.currentUser.uid);
         ord = reqOrderId ? fbOrders.find((o) => o.id === reqOrderId) : fbOrders[0];
+      }
+      if (!ord) {
+        const localOrders = getStore().orders || [];
+        ord = reqOrderId ? localOrders.find((o) => o.id === reqOrderId) : localOrders[0];
       }
       renderTrackOrder(ord);
     }
@@ -1071,32 +1074,37 @@
 
   // ===== 9. ACCOUNT PAGE (account.html) =====
   if ($("#accSidebar")) {
-    function renderAccount() {
+    async function renderAccount() {
       const store = getStore();
       const addrs = load("sn_addresses", DEFAULT_ADDR);
       const wallet = load("sn_wallet", 250);
+      let myOrders = store.orders || [];
+      if (window.SN_FB?.currentUser) {
+        const fbOrders = await window.SN_FB.fetchUserOrders(window.SN_FB.currentUser.uid);
+        if (fbOrders.length) myOrders = fbOrders;
+      }
       $("#accWalletVal").textContent = money(wallet);
       $("#accWalletBig").textContent = money(wallet);
       $("#accWishVal").textContent = getWish().size;
-      $("#accOrdersVal").textContent = store.orders.length;
+      $("#accOrdersVal").textContent = myOrders.length;
 
-      $("#accOrdersList").innerHTML = store.orders.slice(0, 4).map((o) => `
+      $("#accOrdersList").innerHTML = myOrders.slice(0, 4).map((o) => `
         <div class="cart-item">
-          <img src="${o.items[0]?.img || "images/pages/dress.jpg"}" alt="" style="width:3.4rem;height:3.4rem">
-          <div class="cart-item-info"><h4>${o.id}</h4><div class="meta">${o.date}</div></div>
-          <span class="st ${statusClass(o.status)}">${o.status}</span>
+          <img src="${escUrl(o.items?.[0]?.img || "images/pages/dress.jpg")}" alt="" style="width:3.4rem;height:3.4rem">
+          <div class="cart-item-info"><h4>${esc(o.id)}</h4><div class="meta">${esc(o.date || o.createdAt?.slice(0, 10) || "")}</div></div>
+          <span class="st ${statusClass(o.status)}">${esc(o.status)}</span>
           <strong>${money(o.amount)}</strong>
-          <a class="btn sm" href="track.html">Track Order</a>
-        </div>`).join("");
+          <a class="btn sm" href="track.html?order_id=${encodeURIComponent(o.id)}">Track Order</a>
+        </div>`).join("") || `<p class="muted">No orders yet.</p>`;
 
       $("#accAddrList").innerHTML = addrs.map((a, idx) => `
         <div class="box" style="padding:.8rem;margin-bottom:.65rem;background:${a.def ? "#faf7ff" : "#fff"}">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <b>${a.label}</b>
+            <b>${esc(a.label)}</b>
             ${a.def ? `<span class="pill purple">Default</span>` : `<button class="muted" data-del-addr="${idx}">🗑</button>`}
           </div>
-          <p class="muted" style="margin-top:.25rem">${a.line}</p>
-        </div>`).join("");
+          <p class="muted" style="margin-top:.25rem">${esc(a.line)}</p>
+        </div>`).join("") || `<p class="muted">No saved addresses yet.</p>`;
     }
 
     document.addEventListener("click", (e) => {
@@ -1418,11 +1426,11 @@
       $("#shopOrdersTable").innerHTML = `<tr><th>Order #</th><th>Customer</th><th>Amount</th><th>Status</th><th>Action</th></tr>` +
         myOrders.slice(0, 6).map((o) => `
           <tr>
-            <td>${o.id}</td>
-            <td>${o.customer}</td>
+            <td>${esc(o.id)}</td>
+            <td>${esc(o.customer)}</td>
             <td>${money(o.amount)}</td>
-            <td><span class="st ${statusClass(o.status)}">${o.status}</span></td>
-            <td><button class="btn sm line" data-order-view="${o.id}">View</button></td>
+            <td><span class="st ${statusClass(o.status)}">${esc(o.status)}</span></td>
+            <td><button class="btn sm line" data-order-view="${esc(o.id)}">View</button></td>
           </tr>`).join("");
     }
 
@@ -1478,27 +1486,39 @@
               </div>
               <button class="btn wide" type="submit">Submit for Admin Approval →</button>
             </form>`);
-          $("#addProdForm", modal).addEventListener("submit", (ev) => {
+          $("#addProdForm", modal).addEventListener("submit", async (ev) => {
             ev.preventDefault();
             const store = getStore();
-            store.products.unshift({
-              id: Date.now(),
+            const uid = window.SN_FB?.currentUser?.uid || "guest";
+            const myShop = store.shops.find((s) => s.ownerUid === uid) || store.shops.find((s) => s.id === "s1") || { id: "s1", name: "Fashion Hub" };
+            const newProd = {
               name: $("#npName", modal).value.trim(),
               price: Number($("#npPrice", modal).value),
               mrp: Number($("#npMrp", modal).value),
               stock: Number($("#npStock", modal).value),
               img: "images/p1.jpg",
-              modes: ["online", "offline"],
+              modes: myShop.type === "off" ? ["offline", "online"] : ["online"],
               cat: $("#npCat", modal).value,
-              shopId: "s1",
-              shop: "Fashion Hub",
+              shopId: String(myShop.id),
+              shop: myShop.name,
               rating: 4.5,
               status: "pending",
               featured: false
-            });
-            saveStore(store);
-            closeModal();
-            toast("Cloth submitted! Waiting for Admin approval ✓");
+            };
+            try {
+              if (window.SN_FB?.currentUser) {
+                const ref = await window.SN_FB.submitPendingCloth(newProd);
+                newProd.id = ref?.id || String(Date.now());
+              } else {
+                newProd.id = String(Date.now());
+              }
+              store.products.unshift(newProd);
+              saveStore(store);
+              closeModal();
+              toast("Cloth submitted to Firestore! Waiting for Admin approval ✓");
+            } catch (err) {
+              toast(err.message || "Could not submit cloth");
+            }
           });
         } else if (type === "inventory") {
           const store = getStore();

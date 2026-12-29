@@ -1,5 +1,6 @@
 const { resolveDb, setCors } = require("./_lib/firebaseAdmin");
 const { requireAdmin } = require("./_lib/auth");
+const { closeOrderInTx } = require("./_lib/stock");
 
 const ALLOWED_COLS = new Set(["categories", "shops", "products", "orders", "coupons", "shopRequests", "tickets", "settings", "users"]);
 
@@ -34,7 +35,12 @@ module.exports = async (req, res) => {
 
     if (action === "save_doc") {
       if (!ALLOWED_COLS.has(col) || !id) return res.status(400).json({ error: "Invalid collection or id" });
-      await db.collection(col).doc(String(id)).set(data || {}, { merge: true });
+      const ref = db.collection(col).doc(String(id));
+      if (col === "orders" && ["Delivered", "Cancelled"].includes(data?.status)) {
+        await closeOrderInTx(db, ref, data);
+      } else {
+        await ref.set(data || {}, { merge: true });
+      }
       return res.status(200).json({ ok: true });
     }
 

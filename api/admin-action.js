@@ -1,5 +1,6 @@
 const { admin, resolveDb, setCors, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
 const { requireAdmin } = require("./_lib/auth");
+const { closeOrderInTx } = require("./_lib/stock");
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;
@@ -64,10 +65,13 @@ module.exports = async (req, res) => {
     }
 
     if (action === "update_order") {
-      await db.collection("orders").doc(targetId).update({
-        status: payload.status,
-        rider: payload.rider || "Unassigned"
-      });
+      const ref = db.collection("orders").doc(targetId);
+      const patch = { status: payload.status, rider: payload.rider || "Unassigned" };
+      if (["Delivered", "Cancelled"].includes(payload.status)) {
+        await closeOrderInTx(db, ref, patch);
+      } else {
+        await ref.update(patch);
+      }
       return res.status(200).json({ ok: true });
     }
 
