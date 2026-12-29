@@ -4,6 +4,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
   const esc = (s = "") => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const escUrl = (u = "") => { const s = String(u || "").trim(); return /^https?:\/\/|^images\//i.test(s) ? esc(s) : "images/p1.jpg"; };
 
   const AREAS = {
     mgroad: { label: "MG Road, Mangaluru", lat: 12.8741, lng: 74.8428 },
@@ -46,7 +47,13 @@
   const DEFAULT_ADDR = [];
 
   // ===== 2. STORAGE ENGINE =====
-  const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
+  const load = (k, d) => {
+    try {
+      const v = localStorage.getItem(k);
+      // XSS defense: neutralize angle brackets/quotes inside stored strings
+      return v ? JSON.parse(v, (_, x) => typeof x === "string" ? x.replace(/</g, "‹").replace(/>/g, "›").replace(/"/g, "”") : x) : d;
+    } catch { return d; }
+  };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
   function getStore() {
@@ -1671,14 +1678,14 @@
           <div class="grid g2">
             ${store.shopRequests.map((r) => `
               <article class="box">
-                <div class="box-head"><h3>${r.shopName}</h3><span class="st ${statusClass(r.status === "approved" ? "Approved" : r.status === "rejected" ? "Rejected" : "Preparing")}">${r.status.toUpperCase()}</span></div>
-                <p class="muted">Owner: <b>${r.owner}</b> • ${r.phone} • ${r.email}</p>
-                <p class="muted" style="margin:.35rem 0">Type: <b>${r.type === "off" ? "Nearby Offline Shop" : "Online Store"}</b> • Area: <b>${r.area}</b></p>
-                <p class="muted" style="margin-bottom:.9rem">GSTIN: <b>${r.gst}</b> • Requested: ${r.date}</p>
+                <div class="box-head"><h3>${esc(r.shopName)}</h3><span class="st ${statusClass(r.status === "approved" ? "Approved" : r.status === "rejected" ? "Rejected" : "Preparing")}">${esc(String(r.status || "").toUpperCase())}</span></div>
+                <p class="muted">Owner: <b>${esc(r.owner)}</b> • ${esc(r.phone)} • ${esc(r.email)}</p>
+                <p class="muted" style="margin:.35rem 0">Type: <b>${r.type === "off" ? "Nearby Offline Shop" : "Online Store"}</b> • Area: <b>${esc(r.area)}</b></p>
+                <p class="muted" style="margin-bottom:.9rem">GSTIN: <b>${esc(r.gst)}</b> • Requested: ${esc(r.date)}</p>
                 ${r.status === "pending" ? `
                   <div style="display:flex;gap:.6rem">
-                    <button class="btn sm" data-approve-req="${r.id}">✓ Approve &amp; Publish Shop</button>
-                    <button class="btn sm line" data-reject-req="${r.id}" style="color:var(--danger)">✕ Reject</button>
+                    <button class="btn sm" data-approve-req="${esc(r.id)}">✓ Approve &amp; Publish Shop</button>
+                    <button class="btn sm line" data-reject-req="${esc(r.id)}" style="color:var(--danger)">✕ Reject</button>
                   </div>` : `<span class="muted">Processed</span>`}
               </article>`).join("")}
           </div>`;
@@ -1690,13 +1697,13 @@
               <tr><th>Shop</th><th>Owner</th><th>Type</th><th>Orders</th><th>Sales</th><th>Status</th><th>Admin Control</th></tr>
               ${store.shops.map((s) => `
                 <tr>
-                  <td><img class="thumb" src="${s.img}" alt="">${s.name}</td>
-                  <td>${s.owner}</td>
+                  <td><img class="thumb" src="${escUrl(s.img)}" alt="">${esc(s.name)}</td>
+                  <td>${esc(s.owner)}</td>
                   <td>${s.type === "off" ? "Nearby Shop" : "Online Store"}</td>
-                  <td>${s.orders}</td>
+                  <td>${Number(s.orders || 0)}</td>
                   <td>${money(s.sales)}</td>
                   <td><span class="st ${s.active ? "delivered" : "cancelled"}">${s.active ? "Active" : "Suspended"}</span></td>
-                  <td><button class="btn sm line" data-toggle-shop="${s.id}">${s.active ? "Suspend" : "Activate"}</button></td>
+                  <td><button class="btn sm line" data-toggle-shop="${esc(s.id)}">${s.active ? "Suspend" : "Activate"}</button></td>
                 </tr>`).join("")}
             </table>
           </div>`;
@@ -1708,15 +1715,15 @@
               <tr><th>Cloth</th><th>Shop</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Admin Action</th></tr>
               ${store.products.map((p) => `
                 <tr>
-                  <td><img class="thumb" src="${p.img}" alt="">${p.name}</td>
-                  <td>${p.shop}</td>
-                  <td>${p.cat}</td>
+                  <td><img class="thumb" src="${escUrl(p.img)}" alt="">${esc(p.name)}</td>
+                  <td>${esc(p.shop)}</td>
+                  <td>${esc(p.cat)}</td>
                   <td>${money(p.price)} <span class="muted" style="text-decoration:line-through">${money(p.mrp)}</span></td>
-                  <td>${p.stock}</td>
-                  <td><span class="st ${statusClass(p.status === "approved" ? "Delivered" : p.status === "hidden" ? "Cancelled" : "Preparing")}">${p.status.toUpperCase()}</span></td>
+                  <td>${Number(p.stock || 0)}</td>
+                  <td><span class="st ${statusClass(p.status === "approved" ? "Delivered" : p.status === "hidden" ? "Cancelled" : "Preparing")}">${esc(String(p.status || "").toUpperCase())}</span></td>
                   <td style="display:flex;gap:.4rem">
-                    ${p.status !== "approved" ? `<button class="btn sm" data-cloth-act="approve" data-pid="${p.id}">Approve</button>` : `<button class="btn sm line" data-cloth-act="hide" data-pid="${p.id}">Hide</button>`}
-                    <button class="btn sm line" data-cloth-edit="${p.id}">Edit Price/Stock</button>
+                    ${p.status !== "approved" ? `<button class="btn sm" data-cloth-act="approve" data-pid="${esc(p.id)}">Approve</button>` : `<button class="btn sm line" data-cloth-act="hide" data-pid="${esc(p.id)}">Hide</button>`}
+                    <button class="btn sm line" data-cloth-edit="${esc(p.id)}">Edit Price/Stock</button>
                   </td>
                 </tr>`).join("")}
             </table>
@@ -1729,13 +1736,13 @@
               <tr><th>Order ID</th><th>Customer</th><th>Payment</th><th>Amount</th><th>Rider</th><th>Status</th><th>Control</th></tr>
               ${store.orders.map((o) => `
                 <tr>
-                  <td>${o.id}</td>
-                  <td>${o.customer}${o.returnReq ? `<div style="color:var(--danger);font-size:.74rem">Return: ${o.returnReq}</div>` : ""}</td>
-                  <td>${o.payment}</td>
+                  <td>${esc(o.id)}</td>
+                  <td>${esc(o.customer)}${o.returnReq ? `<div style="color:var(--danger);font-size:.74rem">Return: ${esc(o.returnReq)}</div>` : ""}</td>
+                  <td>${esc(o.payment)}</td>
                   <td>${money(o.amount)}</td>
-                  <td>${o.rider}</td>
-                  <td><span class="st ${statusClass(o.status)}">${o.status}</span></td>
-                  <td><button class="btn sm line" data-adm-ord="${o.id}">Manage</button></td>
+                  <td>${esc(o.rider)}</td>
+                  <td><span class="st ${statusClass(o.status)}">${esc(o.status)}</span></td>
+                  <td><button class="btn sm line" data-adm-ord="${esc(o.id)}">Manage</button></td>
                 </tr>`).join("")}
             </table>
           </div>`;
@@ -1747,14 +1754,14 @@
               <h3>Active Promo Coupons</h3>
               ${store.coupons.map((c, idx) => `
                 <div class="cart-item">
-                  <div class="cart-item-info"><h4>${c.code}</h4><div class="meta">Flat ${money(c.value)} OFF • Min Order ${money(c.minOrder)}</div></div>
+                  <div class="cart-item-info"><h4>${esc(c.code)}</h4><div class="meta">Flat ${money(c.value)} OFF • Min Order ${money(c.minOrder)}</div></div>
                   <span class="st ${c.active ? "delivered" : "cancelled"}">${c.active ? "Active" : "Disabled"}</span>
                   <button class="btn sm line" data-toggle-cpn="${idx}">${c.active ? "Disable" : "Enable"}</button>
                 </div>`).join("")}
             </section>
             <section class="box">
               <h3>Platform Commission &amp; Delivery Fee</h3>
-              <label class="field" style="margin-top:.8rem">Marketplace Commission (%)<input id="commInp" type="number" value="${store.commissionRate}" min="0" max="40"></label>
+              <label class="field" style="margin-top:.8rem">Marketplace Commission (%)<input id="commInp" type="number" value="${Number(store.commissionRate || 10)}" min="0" max="40"></label>
               <button class="btn sm" id="saveCommBtn">Save Commission Rate</button>
             </section>
           </div>`;
@@ -1768,11 +1775,11 @@
                 <tr><th>Customer</th><th>Orders</th><th>Returns</th><th>Risk</th><th>Action</th></tr>
                 ${store.customers.map((c) => `
                   <tr>
-                    <td>${c.name}<div class="muted" style="font-size:.74rem">${c.phone}</div></td>
-                    <td>${c.orders}</td>
-                    <td>${c.returns}</td>
-                    <td><span class="st ${c.risk === "Low" ? "delivered" : "cancelled"}">${c.risk}</span></td>
-                    <td><button class="btn sm line" data-block-cust="${c.id}">${c.blocked ? "Unblock" : "Block COD"}</button></td>
+                    <td>${esc(c.name)}<div class="muted" style="font-size:.74rem">${esc(c.phone)}</div></td>
+                    <td>${Number(c.orders || 0)}</td>
+                    <td>${Number(c.returns || 0)}</td>
+                    <td><span class="st ${c.risk === "Low" ? "delivered" : "cancelled"}">${esc(c.risk)}</span></td>
+                    <td><button class="btn sm line" data-block-cust="${esc(c.id)}">${c.blocked ? "Unblock" : "Block COD"}</button></td>
                   </tr>`).join("")}
               </table>
             </section>
@@ -1780,9 +1787,9 @@
               <h3>🎧 Support Tickets</h3>
               ${store.tickets.map((t) => `
                 <div class="box" style="margin-bottom:.65rem;padding:.8rem">
-                  <div style="display:flex;justify-content:space-between"><b>${t.id} — ${t.name}</b><span class="st ${t.status === "Resolved" ? "delivered" : "out"}">${t.status}</span></div>
-                  <p class="muted" style="margin:.35rem 0">${t.message}</p>
-                  ${t.status !== "Resolved" ? `<button class="btn sm line" data-resolve-tkt="${t.id}">Mark Resolved ✓</button>` : ""}
+                  <div style="display:flex;justify-content:space-between"><b>${esc(t.id)} — ${esc(t.name)}</b><span class="st ${t.status === "Resolved" ? "delivered" : "out"}">${esc(t.status)}</span></div>
+                  <p class="muted" style="margin:.35rem 0">${esc(t.message)}</p>
+                  ${t.status !== "Resolved" ? `<button class="btn sm line" data-resolve-tkt="${esc(t.id)}">Mark Resolved ✓</button>` : ""}
                 </div>`).join("")}
             </section>
           </div>`;

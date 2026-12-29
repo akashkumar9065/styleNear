@@ -30,8 +30,17 @@ service cloud.firestore {
 
     match /products/{productId} {
       allow read: if resource.data.status == 'approved' || isAdmin() || (isShopOwner() && resource.data.ownerUid == request.auth.uid);
-      allow create: if isAdmin() || (isShopOwner() && request.resource.data.status == 'pending' && request.resource.data.ownerUid == request.auth.uid);
-      allow update: if isAdmin() || (isShopOwner() && resource.data.ownerUid == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'ownerUid', 'price', 'mrp', 'shopId']));
+      allow create: if isAdmin() || (
+        isShopOwner() &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        get(/databases/$(database)/documents/shops/$(request.resource.data.shopId)).data.ownerUid == request.auth.uid
+      );
+      allow update: if isAdmin() || (
+        isShopOwner() &&
+        resource.data.ownerUid == request.auth.uid &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'ownerUid', 'price', 'mrp', 'shopId', 'name', 'img', 'cat', 'modes', 'shop'])
+      );
       allow delete: if isAdmin();
     }
 
@@ -50,13 +59,18 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
-      allow create: if isSignedIn() && request.auth.uid == uid && !request.resource.data.keys().hasAny(['walletBalance', 'role', 'blocked']);
-      allow update: if isAdmin() || (isSignedIn() && request.auth.uid == uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['walletBalance', 'role', 'blocked']));
+      allow create: if isSignedIn() && request.auth.uid == uid && !request.resource.data.keys().hasAny(['walletBalance', 'role', 'blocked', 'codBlocked']);
+      allow update: if isAdmin() || (isSignedIn() && request.auth.uid == uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['walletBalance', 'role', 'blocked', 'codBlocked']));
     }
 
     match /coupons/{code} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    match /tickets/{ticketId} {
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow read, update, delete: if isAdmin();
     }
 
     match /tickets/{ticketId} {

@@ -1,4 +1,5 @@
 const { resolveDb, setCors, sendEmail, escapeHtml } = require("./_lib/firebaseAdmin");
+const { checkRateLimit, getClientIp } = require("./_lib/rateLimit");
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;
@@ -6,6 +7,10 @@ module.exports = async (req, res) => {
 
   try {
     const db = await resolveDb();
+    const allowed = await checkRateLimit(db, `contact_${getClientIp(req)}`, 5, 10 * 60 * 1000);
+    if (!allowed) {
+      return res.status(429).json({ error: "Too many messages. Please wait 10 minutes and try again." });
+    }
     const { name = "", email = "", phone = "", message = "" } = req.body || {};
     if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || !message.trim()) {
       return res.status(400).json({ error: "Valid name, email, and message are required" });

@@ -1,5 +1,6 @@
 const { resolveDb, setCors, verifyUser } = require("./_lib/firebaseAdmin");
 const { deductStockInTx } = require("./_lib/stock");
+const { checkRateLimit } = require("./_lib/rateLimit");
 
 const ALLOWED_SIZES = new Set(["S", "M", "L", "XL", "XXL", "6", "7", "8", "9", "10", "11"]);
 
@@ -10,6 +11,10 @@ module.exports = async (req, res) => {
   try {
     const user = await verifyUser(req);
     const db = await resolveDb();
+    const allowed = await checkRateLimit(db, `order_${user.uid}`, 10, 10 * 60 * 1000);
+    if (!allowed) {
+      return res.status(429).json({ error: "Too many order attempts. Please wait a few minutes." });
+    }
     const { items = [], couponCode = "", address = "", phone = "", paymentMethod = "CASHFREE", pickupMode = "delivery" } = req.body || {};
 
     if (!Array.isArray(items) || items.length === 0 || items.length > 25) {
@@ -107,8 +112,23 @@ module.exports = async (req, res) => {
       createdAt: new Date().toISOString()
     };
 
-    // 3. For COD: atomically read all stock first, then update & create order
+    // 3. For COD: enforce COD abuse protections, then atomically deduct stock & create order
     if (payMethod === "COD") {
+      const userSnap = await db.collection("users").doc(user.uid).get();
+      if (userSnap.exists && (userSnap.data().codBlocked || userSnap.data().blocked)) {
+        return res.status(403).json({ error: "COD is disabled for your account. Please pay online." });
+      }
+      if (totalAmount > 10000) {
+        return res.status(400).json({ error: "COD is available for orders up to ₹10,000. Please pay online." });
+      }
+      const pendingCodSnap = await db.collection("orders")
+        .where("uid", "==", user.uid)
+        .where("paymentStatus", "==", "COD_PENDING")
+        .get();
+      if (pendingCodSnap.size >= 2) {
+        return res.status(429).json({ error: "Maximum 2 active COD orders allowed. Please complete delivery or pay online." });
+      }
+
       await db.runTransaction(async (tx) => {
         await deductStockInTx(db, tx, verifiedItems);
         tx.set(db.collection("orders").doc(orderId), orderDoc);
